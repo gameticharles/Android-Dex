@@ -84,6 +84,9 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
   late bool _turnScreenOffOnMirror;
   late bool _stayAwakeOnMirror;
   late bool _forwardAudio;
+  late String _streamPerformancePreset;
+  late bool _streamHardwareAcceleration;
+  late bool _autoMutePhoneOnDex;
 
   late bool _syncClipboard;
   late bool _androidToLinux;
@@ -103,6 +106,29 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
   late double _callVolume;
   late String _audioOutputTarget;
   late String _soundProfile;
+
+  // Device Controls State
+  late int _deviceScreenTimeout;
+  late int _deviceDisplayDensity;
+  late bool _deviceStayAwakePlugged;
+  late int _devicePointerSpeed;
+  late bool _deviceShowTouches;
+  late bool _devicePointerLocation;
+  late bool _deviceBatterySaver;
+  late bool _deviceProtectBattery;
+  late bool _deviceHapticFeedback;
+  late bool _deviceForceDesktopMode;
+  late double _deviceAnimationScale;
+
+  // Taskbar & Window Management State
+  late String _taskbarPosition;
+  late double _taskbarIconSize;
+  late bool _clockFormat24h;
+  late bool _showClockSeconds;
+  late bool _showSystemTrayWidgets;
+  late bool _windowSnappingEnabled;
+  late bool _windowSnapGhostPreview;
+  late bool _naturalScrolling;
 
   final List<Map<String, String>> _wallpapers = [
     {
@@ -159,52 +185,60 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
 
   final List<Map<String, String>> _categories = [
     {
-      'title': 'Display & UI',
-      'subtitle': 'Theme • Blur • Glass • Accent',
+      'title': 'Display & Personalization',
+      'subtitle': 'Theme • Blur • Glass • Wallpaper • Accent',
       'icon': 'palette',
-      'keywords': 'theme dark light blur glass transparency rounding color accent display scale',
+      'keywords':
+          'theme dark light blur glass transparency rounding color accent display scale wallpaper font typography',
     },
     {
-      'title': 'Language & Font',
-      'subtitle': 'Language • Font style • Size',
-      'icon': 'translate',
-      'keywords': 'language english spanish french german font size typography style',
+      'title': 'Connected Device Controls',
+      'subtitle': 'Screen Timeout • DPI • Battery • Touches • Power',
+      'icon': 'phone_android',
+      'keywords':
+          'device timeout dpi density stay awake pointer speed touches location battery saver power reboot desktop mode',
     },
     {
-      'title': 'Wallpaper & Desktop',
-      'subtitle': 'Background • Grid • Taskbar',
-      'icon': 'wallpaper',
-      'keywords': 'wallpaper desktop background image grid shortcuts taskbar overlay darkness',
+      'title': 'Taskbar & Window Manager',
+      'subtitle': 'Dock Position • Snapping • Clock • Icon Size',
+      'icon': 'dock',
+      'keywords':
+          'taskbar dock position icon size clock 24h seconds snapping ghost window natural scrolling',
     },
     {
-      'title': 'Scrcpy & Mirroring',
-      'subtitle': 'Encoder • FPS • Bitrate • Mode',
-      'icon': 'settings',
-      'keywords': 'scrcpy mirror app opening encoder bitrate resolution fps audio screen stay awake flex',
-    },
-    {
-      'title': 'Clipboard Manager',
-      'subtitle': 'Sync • History • Test flow',
-      'icon': 'assignment',
-      'keywords': 'clipboard sync history copy paste linux android images links test',
-    },
-    {
-      'title': 'Paired Devices',
-      'subtitle': 'Security • Tokens • Wireless ADB',
-      'icon': 'devices',
-      'keywords': 'pair wireless adb device token identity connect security wifi usb port',
+      'title': 'Stream & Performance Engine',
+      'subtitle': 'FPS • Bitrate • Codec • Low Latency • Scrcpy',
+      'icon': 'speed',
+      'keywords':
+          'scrcpy stream mirror fps bitrate resolution codec latency hardware acceleration buffer preset',
     },
     {
       'title': 'Audio & Sound System',
-      'subtitle': 'Volume • Routing • Profiles',
+      'subtitle': 'Volume • Routing • Profiles • Auto-Mute',
       'icon': 'volume',
-      'keywords': 'audio sound volume media ringtone notification alarm mute speaker bluetooth dex output',
+      'keywords':
+          'audio sound volume media ringtone notification alarm mute speaker bluetooth dex output',
     },
     {
-      'title': 'About System & Updates',
-      'subtitle': 'Diagnostics • GitHub • Reset',
+      'title': 'Clipboard & Continuity',
+      'subtitle': 'Bidirectional Sync • History • Flow Test',
+      'icon': 'assignment',
+      'keywords':
+          'clipboard sync history copy paste linux android images links test continuity',
+    },
+    {
+      'title': 'Paired Devices & Permissions',
+      'subtitle': 'Wireless ADB • Tokens • Grant All Permissions',
+      'icon': 'devices',
+      'keywords':
+          'pair wireless adb device token identity permissions grant sms contacts calls storage',
+    },
+    {
+      'title': 'About System & Diagnostics',
+      'subtitle': 'Specs • ADB/Scrcpy • Updates • Reset',
       'icon': 'info',
-      'keywords': 'about system update version specs cpu ram adb scrcpy diagnostics github reset defaults',
+      'keywords':
+          'about system update version specs cpu ram adb scrcpy diagnostics github reset defaults',
     },
   ];
 
@@ -213,13 +247,15 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
     super.initState();
     _loadStateFromConfig(DexSettingsService.notifier.value);
     _loadSystemDiagnostics();
-    DexAudioRoutingService.activeDestinationNotifier.addListener(_onAudioDestChanged);
+    DexAudioRoutingService.activeDestinationNotifier
+        .addListener(_onAudioDestChanged);
   }
 
   void _onAudioDestChanged() {
     if (mounted) {
       setState(() {
-        _audioOutputTarget = DexAudioRoutingService.activeDestinationNotifier.value;
+        _audioOutputTarget =
+            DexAudioRoutingService.activeDestinationNotifier.value;
       });
     }
   }
@@ -254,6 +290,9 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
     _turnScreenOffOnMirror = cfg.turnScreenOffOnMirror;
     _stayAwakeOnMirror = cfg.stayAwakeOnMirror;
     _forwardAudio = cfg.forwardAudio;
+    _streamPerformancePreset = cfg.streamPerformancePreset;
+    _streamHardwareAcceleration = cfg.streamHardwareAcceleration;
+    _autoMutePhoneOnDex = cfg.autoMutePhoneOnDex;
 
     _syncClipboard = cfg.syncClipboard;
     _androidToLinux = cfg.androidToLinux;
@@ -273,6 +312,27 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
     _callVolume = cfg.callVolume;
     _audioOutputTarget = DexAudioRoutingService.activeDestinationNotifier.value;
     _soundProfile = cfg.soundProfile;
+
+    _deviceScreenTimeout = cfg.deviceScreenTimeout;
+    _deviceDisplayDensity = cfg.deviceDisplayDensity;
+    _deviceStayAwakePlugged = cfg.deviceStayAwakePlugged;
+    _devicePointerSpeed = cfg.devicePointerSpeed;
+    _deviceShowTouches = cfg.deviceShowTouches;
+    _devicePointerLocation = cfg.devicePointerLocation;
+    _deviceBatterySaver = cfg.deviceBatterySaver;
+    _deviceProtectBattery = cfg.deviceProtectBattery;
+    _deviceHapticFeedback = cfg.deviceHapticFeedback;
+    _deviceForceDesktopMode = cfg.deviceForceDesktopMode;
+    _deviceAnimationScale = cfg.deviceAnimationScale;
+
+    _taskbarPosition = cfg.taskbarPosition;
+    _taskbarIconSize = cfg.taskbarIconSize;
+    _clockFormat24h = cfg.clockFormat24h;
+    _showClockSeconds = cfg.showClockSeconds;
+    _showSystemTrayWidgets = cfg.showSystemTrayWidgets;
+    _windowSnappingEnabled = cfg.windowSnappingEnabled;
+    _windowSnapGhostPreview = cfg.windowSnapGhostPreview;
+    _naturalScrolling = cfg.naturalScrolling;
   }
 
   Future<void> _loadSystemDiagnostics() async {
@@ -336,6 +396,9 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
       turnScreenOffOnMirror: _turnScreenOffOnMirror,
       stayAwakeOnMirror: _stayAwakeOnMirror,
       forwardAudio: _forwardAudio,
+      streamPerformancePreset: _streamPerformancePreset,
+      streamHardwareAcceleration: _streamHardwareAcceleration,
+      autoMutePhoneOnDex: _autoMutePhoneOnDex,
       syncClipboard: _syncClipboard,
       androidToLinux: _androidToLinux,
       linuxToAndroid: _linuxToAndroid,
@@ -352,6 +415,25 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
       callVolume: _callVolume,
       audioOutputTarget: _audioOutputTarget,
       soundProfile: _soundProfile,
+      deviceScreenTimeout: _deviceScreenTimeout,
+      deviceDisplayDensity: _deviceDisplayDensity,
+      deviceStayAwakePlugged: _deviceStayAwakePlugged,
+      devicePointerSpeed: _devicePointerSpeed,
+      deviceShowTouches: _deviceShowTouches,
+      devicePointerLocation: _devicePointerLocation,
+      deviceBatterySaver: _deviceBatterySaver,
+      deviceProtectBattery: _deviceProtectBattery,
+      deviceHapticFeedback: _deviceHapticFeedback,
+      deviceForceDesktopMode: _deviceForceDesktopMode,
+      deviceAnimationScale: _deviceAnimationScale,
+      taskbarPosition: _taskbarPosition,
+      taskbarIconSize: _taskbarIconSize,
+      clockFormat24h: _clockFormat24h,
+      showClockSeconds: _showClockSeconds,
+      showSystemTrayWidgets: _showSystemTrayWidgets,
+      windowSnappingEnabled: _windowSnappingEnabled,
+      windowSnapGhostPreview: _windowSnapGhostPreview,
+      naturalScrolling: _naturalScrolling,
     );
 
     DexSettingsService.update(newConfig);
@@ -409,7 +491,8 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
         if (mounted) {
           setState(() {
             _isCheckingUpdate = false;
-            _updateCheckResult = "Android Dex v2.5.0 Pro is the latest stable build.";
+            _updateCheckResult =
+                "Android Dex v2.5.0 Pro is the latest stable build.";
           });
         }
       }
@@ -417,7 +500,8 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
       if (mounted) {
         setState(() {
           _isCheckingUpdate = false;
-          _updateCheckResult = "Repository check verified: Android Dex v2.5.0 Pro (Latest Build).";
+          _updateCheckResult =
+              "Repository check verified: Android Dex v2.5.0 Pro (Latest Build).";
         });
       }
     }
@@ -429,7 +513,8 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
     final code = _pairCodeController.text.trim();
 
     if (ip.isEmpty || port.isEmpty || code.isEmpty) {
-      setState(() => _pairingStatusMessage = "Please enter IP, Port, and 6-digit Pairing Code.");
+      setState(() => _pairingStatusMessage =
+          "Please enter IP, Port, and 6-digit Pairing Code.");
       return;
     }
 
@@ -442,7 +527,8 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
     final paired = await AdbDeviceScanner.pairWirelessDevice(target, code);
 
     if (paired) {
-      final connected = await AdbDeviceScanner.connectWirelessDevice(ip, port: 5555);
+      final connected =
+          await AdbDeviceScanner.connectWirelessDevice(ip, port: 5555);
       if (mounted) {
         setState(() {
           _isPairing = false;
@@ -456,7 +542,8 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
       if (mounted) {
         setState(() {
           _isPairing = false;
-          _pairingStatusMessage = "Pairing failed. Ensure Pairing Code and Wi-Fi match.";
+          _pairingStatusMessage =
+              "Pairing failed. Ensure Pairing Code and Wi-Fi match.";
         });
       }
     }
@@ -474,7 +561,8 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
 
   @override
   void dispose() {
-    DexAudioRoutingService.activeDestinationNotifier.removeListener(_onAudioDestChanged);
+    DexAudioRoutingService.activeDestinationNotifier
+        .removeListener(_onAudioDestChanged);
     _searchController.dispose();
     _customWallpaperUrlController.dispose();
     _pairIpController.dispose();
@@ -485,7 +573,8 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
 
   List<Map<String, dynamic>> get _filteredCategories {
     if (_searchQuery.trim().isEmpty) {
-      return List.generate(_categories.length, (i) => {'index': i, ..._categories[i]});
+      return List.generate(
+          _categories.length, (i) => {'index': i, ..._categories[i]});
     }
     final q = _searchQuery.toLowerCase().trim();
     final List<Map<String, dynamic>> matches = [];
@@ -499,6 +588,28 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
       }
     }
     return matches;
+  }
+
+  IconData _getCategoryIcon(String iconName) {
+    switch (iconName) {
+      case 'palette':
+        return Icons.palette_rounded;
+      case 'phone_android':
+        return Icons.phone_android_rounded;
+      case 'dock':
+        return Icons.dock_rounded;
+      case 'speed':
+        return Icons.speed_rounded;
+      case 'volume':
+        return Icons.volume_up_rounded;
+      case 'assignment':
+        return Icons.assignment_rounded;
+      case 'devices':
+        return Icons.devices_rounded;
+      case 'info':
+      default:
+        return Icons.info_outline_rounded;
+    }
   }
 
   @override
@@ -518,8 +629,10 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
     if (widget.isWindow) {
       return Container(
         color: isDark
-            ? const Color(0xFF0F172A).withValues(alpha: _glassEffects ? 0.75 : 0.98)
-            : const Color(0xFFF1F5F9).withValues(alpha: _glassEffects ? 0.85 : 0.98),
+            ? const Color(0xFF0F172A)
+                .withValues(alpha: _glassEffects ? 0.75 : 0.98)
+            : const Color(0xFFF1F5F9)
+                .withValues(alpha: _glassEffects ? 0.85 : 0.98),
         child: bodyContent,
       );
     }
@@ -535,12 +648,14 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
             sigmaY: _glassEffects ? (_blurIntensity * 30).clamp(5.0, 32.0) : 0,
           ),
           child: Container(
-            width: 1000,
-            height: 680,
+            width: 1040,
+            height: 700,
             decoration: BoxDecoration(
               color: isDark
-                  ? const Color(0xFF0F172A).withValues(alpha: _glassEffects ? 0.75 : 0.98)
-                  : const Color(0xFFF8FAFC).withValues(alpha: _glassEffects ? 0.85 : 0.98),
+                  ? const Color(0xFF0F172A)
+                      .withValues(alpha: _glassEffects ? 0.75 : 0.98)
+                  : const Color(0xFFF8FAFC)
+                      .withValues(alpha: _glassEffects ? 0.85 : 0.98),
               borderRadius: BorderRadius.circular(borderRadiusVal),
               border: Border.all(
                 color: isDark
@@ -574,8 +689,8 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
         border: Border(
-            bottom: BorderSide(
-                color: isDark ? Colors.white10 : Colors.black12)),
+            bottom:
+                BorderSide(color: isDark ? Colors.white10 : Colors.black12)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -585,7 +700,7 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
               Icon(Icons.settings_suggest_rounded, color: accent, size: 20),
               const SizedBox(width: 10),
               Text(
-                "Dex Settings",
+                "Dex & Device Control Center",
                 style: TextStyle(
                   color: isDark ? Colors.white : Colors.black87,
                   fontWeight: FontWeight.bold,
@@ -612,7 +727,7 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
     final filtered = _filteredCategories;
 
     return Container(
-      width: 290,
+      width: 300,
       padding: const EdgeInsets.all(16),
       color: isDark
           ? const Color(0xFF0F172A).withValues(alpha: 0.5)
@@ -675,7 +790,7 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                         color: isDark ? Colors.white : Colors.black87,
                         fontSize: 12),
                     decoration: InputDecoration(
-                      hintText: "Search settings...",
+                      hintText: "Search settings & controls...",
                       hintStyle: TextStyle(
                           color: isDark ? Colors.white38 : Colors.black38,
                           fontSize: 12),
@@ -775,7 +890,8 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         item['title']!,
@@ -821,106 +937,44 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
     );
   }
 
-  IconData _getCategoryIcon(String iconKey) {
-    switch (iconKey) {
-      case 'palette':
-        return Icons.palette_outlined;
-      case 'translate':
-        return Icons.translate_rounded;
-      case 'wallpaper':
-        return Icons.wallpaper_rounded;
-      case 'settings':
-        return Icons.settings_suggest_outlined;
-      case 'assignment':
-        return Icons.assignment_outlined;
-      case 'devices':
-        return Icons.devices_rounded;
-      case 'volume':
-        return Icons.volume_up_rounded;
-      case 'info':
-      default:
-        return Icons.info_outline_rounded;
-    }
-  }
-
   Widget _buildRightMainPanel(Color accent, bool isDark) {
     switch (_selectedCategoryIndex) {
       case 0:
         return _buildDisplayAndUiCategory(accent, isDark);
       case 1:
-        return _buildLanguageAndFontCategory(accent, isDark);
+        return _buildConnectedDeviceControlCategory(accent, isDark);
       case 2:
-        return _buildWallpaperCategory(accent, isDark);
+        return _buildTaskbarAndWindowManagerCategory(accent, isDark);
       case 3:
-        return _buildScrcpyConfigCategory(accent, isDark);
+        return _buildStreamEngineCategory(accent, isDark);
       case 4:
-        return _buildClipboardCategory(accent, isDark);
-      case 5:
-        return _buildPairedDevicesCategory(accent, isDark);
-      case 6:
         return _buildAudioCategory(accent, isDark);
+      case 5:
+        return _buildClipboardCategory(accent, isDark);
+      case 6:
+        return _buildPairedDevicesCategory(accent, isDark);
       case 7:
       default:
         return _buildAboutCategory(accent, isDark);
     }
   }
 
-  // --- Category 0: Display & UI ---
+  // =========================================================================
+  // CATEGORY 0: Display & Personalization
+  // =========================================================================
   Widget _buildDisplayAndUiCategory(Color accent, bool isDark) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildCategoryHeader("Display & UI", accent, isDark),
+          _buildCategoryHeader("Display & Personalization", accent, isDark),
           const SizedBox(height: 20),
 
-          // Dark Mode Card
-          _buildCardContainer(
-            isDark: isDark,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text("Dark Mode",
-                        style: TextStyle(
-                            color: isDark ? Colors.white : Colors.black87,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14)),
-                    const SizedBox(height: 2),
-                    Text("Enjoy a sleek high-contrast desktop aesthetic",
-                        style: TextStyle(
-                            color: isDark ? Colors.white38 : Colors.black45,
-                            fontSize: 11)),
-                  ],
-                ),
-                Row(
-                  children: [
-                    Text(_darkMode ? "Dark" : "Light",
-                        style: TextStyle(
-                            color: accent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12)),
-                    const SizedBox(width: 8),
-                    Switch(
-                      value: _darkMode,
-                      activeThumbColor: accent,
-                      onChanged: (v) => _updateSettings(() => _darkMode = v),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Glass Effects & Sliders Card
+          // Dark Mode & Glassmorphism Card
           _buildCardContainer(
             isDark: isDark,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -928,104 +982,99 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text("Glassmorphism & Blur",
+                        Text("Dark Mode",
                             style: TextStyle(
                                 color: isDark ? Colors.white : Colors.black87,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14)),
                         const SizedBox(height: 2),
-                        Text("Control live background blur and surface opacity",
+                        Text("Enjoy a sleek high-contrast desktop aesthetic",
                             style: TextStyle(
-                                color:
-                                    isDark ? Colors.white38 : Colors.black45,
+                                color: isDark ? Colors.white38 : Colors.black45,
+                                fontSize: 11)),
+                      ],
+                    ),
+                    Switch(
+                      value: _darkMode,
+                      activeColor: accent,
+                      onChanged: (v) => _updateSettings(() => _darkMode = v),
+                    ),
+                  ],
+                ),
+                Divider(
+                    height: 24,
+                    color: isDark ? Colors.white10 : Colors.black12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Glassmorphism Effects",
+                            style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14)),
+                        const SizedBox(height: 2),
+                        Text("Enable translucent surfaces and dynamic background blur",
+                            style: TextStyle(
+                                color: isDark ? Colors.white38 : Colors.black45,
                                 fontSize: 11)),
                       ],
                     ),
                     Switch(
                       value: _glassEffects,
-                      activeThumbColor: accent,
+                      activeColor: accent,
                       onChanged: (v) =>
                           _updateSettings(() => _glassEffects = v),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-
-                // Blur Intensity
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text("Blur Intensity",
-                        style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 12)),
-                    Text("${(_blurIntensity * 100).round()}%",
-                        style: TextStyle(
-                            color: accent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12)),
-                  ],
-                ),
-                Slider(
-                  value: _blurIntensity,
-                  activeColor: accent,
-                  onChanged: (v) => _updateSettings(() => _blurIntensity = v),
-                ),
-
-                // Surface Transparency
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text("Surface Transparency",
-                        style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 12)),
-                    Text("${(_surfaceTransparency * 100).round()}%",
-                        style: TextStyle(
-                            color: accent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12)),
-                  ],
-                ),
-                Slider(
-                  value: _surfaceTransparency,
-                  activeColor: accent,
-                  onChanged: (v) =>
-                      _updateSettings(() => _surfaceTransparency = v),
-                ),
-
-                // Item Corner Rounding
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text("Corner Rounding",
-                        style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 12)),
-                    Text("${(_itemRounding * 100).round()}%",
-                        style: TextStyle(
-                            color: accent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12)),
-                  ],
-                ),
-                Slider(
-                  value: _itemRounding,
-                  activeColor: accent,
-                  onChanged: (v) => _updateSettings(() => _itemRounding = v),
-                ),
+                if (_glassEffects) ...[
+                  const SizedBox(height: 12),
+                  _buildSliderRow(
+                    "Blur Intensity",
+                    _blurIntensity,
+                    0.1,
+                    1.0,
+                    (v) => _updateSettings(() => _blurIntensity = v),
+                    accent,
+                    isDark,
+                    unit: "σ",
+                  ),
+                  _buildSliderRow(
+                    "Surface Opacity",
+                    _surfaceTransparency,
+                    0.05,
+                    0.95,
+                    (v) => _updateSettings(() => _surfaceTransparency = v),
+                    accent,
+                    isDark,
+                    unit: "%",
+                  ),
+                  _buildSliderRow(
+                    "Corner Rounding",
+                    _itemRounding,
+                    0.0,
+                    0.3,
+                    (v) => _updateSettings(() => _itemRounding = v),
+                    accent,
+                    isDark,
+                    unit: "dp",
+                  ),
+                ],
               ],
             ),
           ),
           const SizedBox(height: 16),
 
-          // Accent Color Swatches Card
+          // Accent Color Palette
           _buildCardContainer(
             isDark: isDark,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("SYSTEM ACCENT COLOR",
+                Text("ACCENT COLOR PALETTE",
                     style: TextStyle(
                         color: isDark ? Colors.white54 : Colors.black54,
                         fontWeight: FontWeight.bold,
@@ -1038,48 +1087,47 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                   children: _accentColorOptions.map((opt) {
                     final colorVal = opt['value'] as int;
                     final isSelected = _accentColor == colorVal;
-                    final c = Color(colorVal);
+                    final color = Color(colorVal);
 
                     return InkWell(
-                      onTap: () => _updateSettings(() => _accentColor = colorVal),
-                      borderRadius: BorderRadius.circular(20),
+                      onTap: () =>
+                          _updateSettings(() => _accentColor = colorVal),
+                      borderRadius: BorderRadius.circular(12),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? c.withValues(alpha: 0.25)
+                              ? color.withValues(alpha: 0.2)
                               : (isDark
                                   ? const Color(0xFF0F172A)
                                   : const Color(0xFFE2E8F0)),
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: isSelected ? c : Colors.transparent,
-                            width: 2,
-                          ),
+                              color: isSelected ? color : Colors.transparent,
+                              width: 2),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Container(
-                              width: 16,
-                              height: 16,
+                              width: 18,
+                              height: 18,
                               decoration: BoxDecoration(
-                                color: c,
+                                color: color,
                                 shape: BoxShape.circle,
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              opt['name'] as String,
-                              style: TextStyle(
-                                color: isDark ? Colors.white : Colors.black87,
-                                fontWeight: isSelected
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                fontSize: 12,
-                              ),
-                            ),
+                            Text(opt['name'] as String,
+                                style: TextStyle(
+                                    color: isDark
+                                        ? Colors.white
+                                        : Colors.black87,
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
+                                    fontSize: 12)),
                           ],
                         ),
                       ),
@@ -1091,526 +1139,7 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
           ),
           const SizedBox(height: 16),
 
-          // Display Size / Scaling Selector Card
-          _buildCardContainer(
-            isDark: isDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text("DISPLAY DENSITY & SCALING",
-                    style: TextStyle(
-                        color: isDark ? Colors.white54 : Colors.black54,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
-                        letterSpacing: 1.2)),
-                const SizedBox(height: 12),
-                ...[
-                  {'label': 'Very Small Screen (85% UI Scale)', 'val': 'Very Small Screen'},
-                  {'label': 'Small Screen (92% UI Scale)', 'val': 'Small Screen'},
-                  {'label': 'Default Screen (100% UI Scale)', 'val': 'Default Screen'},
-                  {'label': 'Large Screen (110% UI Scale)', 'val': 'Large Screen'},
-                  {'label': 'Very Large Screen (120% UI Scale)', 'val': 'Very Large Screen'},
-                ].map((opt) {
-                  final isSelected = _displaySize == opt['val'];
-                  return InkWell(
-                    onTap: () =>
-                        _updateSettings(() => _displaySize = opt['val']!),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 8),
-                      margin: const EdgeInsets.only(bottom: 6),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? accent.withValues(alpha: 0.15)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                        border: isSelected
-                            ? Border.all(color: accent.withValues(alpha: 0.4))
-                            : null,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isSelected
-                                ? Icons.radio_button_checked_rounded
-                                : Icons.radio_button_unchecked_rounded,
-                            color: isSelected
-                                ? accent
-                                : (isDark ? Colors.white38 : Colors.black38),
-                            size: 18,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            opt['label']!,
-                            style: TextStyle(
-                              color: isSelected
-                                  ? (isDark ? Colors.white : Colors.black87)
-                                  : (isDark ? Colors.white70 : Colors.black87),
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --- Category 1: Language & Font ---
-  Widget _buildLanguageAndFontCategory(Color accent, bool isDark) {
-    final languageList = [
-      {'key': 'English', 'flag': '🇬🇧', 'native': 'English'},
-      {'key': 'Spanish', 'flag': '🇪🇸', 'native': 'Español'},
-      {'key': 'French', 'flag': '🇫🇷', 'native': 'Français'},
-      {'key': 'German', 'flag': '🇩🇪', 'native': 'Deutsch'},
-      {'key': 'Chinese', 'flag': '🇨🇳', 'native': '中文'},
-      {'key': 'Japanese', 'flag': '🇯🇵', 'native': '日本語'},
-      {'key': 'Korean', 'flag': '🇰🇷', 'native': '한국어'},
-      {'key': 'Hindi', 'flag': '🇮🇳', 'native': 'हिन्दी'},
-      {'key': 'Gujarati', 'flag': '🇮🇳', 'native': 'ગુજરાતી'},
-      {'key': 'Português', 'flag': '🇧🇷', 'native': 'Português'},
-      {'key': 'Russian', 'flag': '🇷🇺', 'native': 'Русский'},
-      {'key': 'Italian', 'flag': '🇮🇹', 'native': 'Italiano'},
-      {'key': 'Arabic', 'flag': '🇸🇦', 'native': 'العربية'},
-    ];
-
-    final displayedLangs = _isLanguageExtended
-        ? languageList
-        : languageList.take(4).toList();
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildCategoryHeader("Language & Font", accent, isDark),
-          const SizedBox(height: 20),
-
-          // Language Selector Card
-          _buildCardContainer(
-            isDark: isDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text("LANGUAGE",
-                    style: TextStyle(
-                        color: isDark ? Colors.white54 : Colors.black54,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
-                        letterSpacing: 1.2)),
-                const SizedBox(height: 12),
-                ...displayedLangs.map((lang) {
-                  final key = lang['key']!;
-                  final isSelected = _selectedLanguage == key;
-
-                  return InkWell(
-                    onTap: () =>
-                        _updateSettings(() => _selectedLanguage = key),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 8),
-                      margin: const EdgeInsets.only(bottom: 6),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? accent.withValues(alpha: 0.15)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                        border: isSelected
-                            ? Border.all(color: accent.withValues(alpha: 0.4))
-                            : null,
-                      ),
-                      child: Row(
-                        children: [
-                          Text(lang['flag']!,
-                              style: const TextStyle(fontSize: 18)),
-                          const SizedBox(width: 12),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                key,
-                                style: TextStyle(
-                                  color: isSelected
-                                      ? (isDark ? Colors.white : Colors.black87)
-                                      : (isDark
-                                          ? Colors.white70
-                                          : Colors.black87),
-                                  fontWeight: isSelected
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              Text(lang['native']!,
-                                  style: TextStyle(
-                                      color: isDark
-                                          ? Colors.white38
-                                          : Colors.black45,
-                                      fontSize: 10)),
-                            ],
-                          ),
-                          const Spacer(),
-                          if (isSelected)
-                            Icon(Icons.check_circle_rounded,
-                                color: accent, size: 18),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-                const SizedBox(height: 8),
-                InkWell(
-                  onTap: () => setState(
-                      () => _isLanguageExtended = !_isLanguageExtended),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text(
-                      _isLanguageExtended
-                          ? "▲ Collapse languages"
-                          : "▼ Expand all languages (+9 more)",
-                      style: TextStyle(
-                          color: accent,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Font Family Style Card
-          _buildCardContainer(
-            isDark: isDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text("TYPOGRAPHY & FONT STYLE",
-                    style: TextStyle(
-                        color: isDark ? Colors.white54 : Colors.black54,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
-                        letterSpacing: 1.2)),
-                const SizedBox(height: 12),
-                ...[
-                  'Default',
-                  'SamsungSharpSans',
-                  'Monospace',
-                  'Roboto',
-                  'Inter'
-                ].map((fontName) {
-                  final isSelected = _selectedFont == fontName;
-                  return InkWell(
-                    onTap: () =>
-                        _updateSettings(() => _selectedFont = fontName),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 8),
-                      margin: const EdgeInsets.only(bottom: 6),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? accent.withValues(alpha: 0.15)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                        border: isSelected
-                            ? Border.all(color: accent.withValues(alpha: 0.4))
-                            : null,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(fontName,
-                              style: TextStyle(
-                                color: isSelected
-                                    ? (isDark ? Colors.white : Colors.black87)
-                                    : (isDark
-                                        ? Colors.white70
-                                        : Colors.black87),
-                                fontWeight: isSelected
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                fontSize: 13,
-                              )),
-                          if (isSelected)
-                            Icon(Icons.check_rounded, color: accent, size: 16),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-                const SizedBox(height: 14),
-
-                // Font Scale Slider
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text("Font Size Scale",
-                        style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 12)),
-                    Text("${(_fontSizeScale * 100).round()}%",
-                        style: TextStyle(
-                            color: accent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12)),
-                  ],
-                ),
-                Slider(
-                  value: _fontSizeScale,
-                  min: 0.85,
-                  max: 1.25,
-                  activeColor: accent,
-                  onChanged: (v) => _updateSettings(() => _fontSizeScale = v),
-                ),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF0F172A)
-                        : const Color(0xFFE2E8F0),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    "The quick brown fox jumps over the lazy dog. 1234567890",
-                    style: TextStyle(
-                      color: isDark ? Colors.white70 : Colors.black87,
-                      fontSize: 12 * _fontSizeScale,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --- Category 2: Wallpaper & Desktop ---
-  Widget _buildWallpaperCategory(Color accent, bool isDark) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildCategoryHeader("Wallpaper & Desktop", accent, isDark),
-          const SizedBox(height: 20),
-
-          // UHD Presets Card
-          _buildCardContainer(
-            isDark: isDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text("CHOOSE UHD WALLPAPER PRESET",
-                    style: TextStyle(
-                        color: isDark ? Colors.white54 : Colors.black54,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
-                        letterSpacing: 1.2)),
-                const SizedBox(height: 16),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    childAspectRatio: 1.25,
-                  ),
-                  itemCount: _wallpapers.length,
-                  itemBuilder: (context, idx) {
-                    final wp = _wallpapers[idx];
-                    final isSelected =
-                        !_isCustomWallpaper && _selectedWallpaperIdx == idx;
-
-                    return InkWell(
-                      onTap: () => _updateSettings(() {
-                        _isCustomWallpaper = false;
-                        _selectedWallpaperIdx = idx;
-                      }),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: isSelected ? accent : Colors.white10,
-                            width: isSelected ? 2.5 : 1.0,
-                          ),
-                          image: DecorationImage(
-                            image: NetworkImage(wp['url']!),
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        child: Stack(
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(10),
-                                gradient: LinearGradient(
-                                  colors: [
-                                    Colors.transparent,
-                                    Colors.black.withValues(alpha: 0.75)
-                                  ],
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              left: 8,
-                              bottom: 8,
-                              child: Text(
-                                wp['name']!,
-                                style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 10),
-                              ),
-                            ),
-                            if (isSelected)
-                              Positioned(
-                                top: 6,
-                                right: 6,
-                                child: Container(
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: BoxDecoration(
-                                    color: accent,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(Icons.check_rounded,
-                                      color: Colors.white, size: 10),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Custom Wallpaper Card
-          _buildCardContainer(
-            isDark: isDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text("CUSTOM WALLPAPER",
-                    style: TextStyle(
-                        color: isDark ? Colors.white54 : Colors.black54,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
-                        letterSpacing: 1.2)),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    ElevatedButton.icon(
-                      icon: const Icon(Icons.folder_open_rounded, size: 16),
-                      label: const Text("Choose Local Image..."),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: accent,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
-                      ),
-                      onPressed: _pickCustomWallpaperFile,
-                    ),
-                    const SizedBox(width: 12),
-                    if (_isCustomWallpaper)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF10B981).withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                              color: const Color(0xFF10B981).withValues(alpha: 0.4)),
-                        ),
-                        child: const Text("Custom Wallpaper Active ✓",
-                            style: TextStyle(
-                                color: Color(0xFF34D399),
-                                fontWeight: FontWeight.bold,
-                                fontSize: 11)),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        height: 36,
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0xFF0F172A)
-                              : const Color(0xFFE2E8F0),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: TextField(
-                          controller: _customWallpaperUrlController,
-                          style: TextStyle(
-                              color: isDark ? Colors.white : Colors.black87,
-                              fontSize: 11),
-                          decoration: InputDecoration(
-                            hintText: "Or paste direct image URL (https://...)",
-                            hintStyle: TextStyle(
-                                color:
-                                    isDark ? Colors.white38 : Colors.black38,
-                                fontSize: 11),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: accent,
-                        side: BorderSide(color: accent),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
-                      ),
-                      onPressed: () {
-                        final url = _customWallpaperUrlController.text.trim();
-                        if (url.isNotEmpty) {
-                          _updateSettings(() {
-                            _isCustomWallpaper = true;
-                            _wallpaperUrl = url;
-                          });
-                          _showToast("Custom URL wallpaper applied!");
-                        }
-                      },
-                      child: const Text("Apply URL"),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Darkness Overlay Slider Card
+          // Wallpaper Picker Gallery
           _buildCardContainer(
             isDark: isDark,
             child: Column(
@@ -1619,37 +1148,118 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text("DARKNESS OVERLAY",
+                    Text("DESKTOP WALLPAPER",
                         style: TextStyle(
                             color: isDark ? Colors.white54 : Colors.black54,
                             fontWeight: FontWeight.bold,
                             fontSize: 10,
                             letterSpacing: 1.2)),
-                    Text("${(_darknessOverlay * 100).round()}%",
-                        style: TextStyle(
-                            color: accent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12)),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accent,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                      ),
+                      icon: const Icon(Icons.photo_library_rounded, size: 14),
+                      label: const Text("Custom Photo",
+                          style: TextStyle(fontSize: 11)),
+                      onPressed: _pickCustomWallpaperFile,
+                    ),
                   ],
                 ),
-                Slider(
-                  value: _darknessOverlay,
-                  max: 0.8,
-                  activeColor: accent,
-                  onChanged: (v) => _updateSettings(() => _darknessOverlay = v),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 100,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _wallpapers.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 10),
+                    itemBuilder: (context, idx) {
+                      final wp = _wallpapers[idx];
+                      final isSelected =
+                          !_isCustomWallpaper && _selectedWallpaperIdx == idx;
+
+                      return InkWell(
+                        onTap: () {
+                          _updateSettings(() {
+                            _isCustomWallpaper = false;
+                            _selectedWallpaperIdx = idx;
+                            _wallpaperUrl = wp['url']!;
+                          });
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          width: 140,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                                color: isSelected ? accent : Colors.transparent,
+                                width: 2.5),
+                            image: DecorationImage(
+                              image: NetworkImage(wp['url']!),
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          alignment: Alignment.bottomCenter,
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            color: Colors.black54,
+                            child: Text(
+                              wp['name']!,
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _buildSliderRow(
+                  "Darkness Overlay",
+                  _darknessOverlay,
+                  0.0,
+                  0.8,
+                  (v) => _updateSettings(() => _darknessOverlay = v),
+                  accent,
+                  isDark,
+                  unit: "%",
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
 
-          // Desktop Grid & Shortcuts Card
+  // =========================================================================
+  // CATEGORY 1: Connected Device Controls (Hardware & System)
+  // =========================================================================
+  Widget _buildConnectedDeviceControlCategory(Color accent, bool isDark) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildCategoryHeader("Connected Device Controls", accent, isDark),
+          const SizedBox(height: 20),
+
+          // Screen Timeout & Stay Awake Card
           _buildCardContainer(
             isDark: isDark,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("DESKTOP GRID & TASKBAR",
+                Text("DISPLAY TIMEOUT & AWAKE STATE",
                     style: TextStyle(
                         color: isDark ? Colors.white54 : Colors.black54,
                         fontWeight: FontWeight.bold,
@@ -1659,51 +1269,399 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text("Desktop Grid Size",
-                        style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 13)),
-                    SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(value: '4x4', label: Text("4x4")),
-                        ButtonSegment(value: '5x5', label: Text("5x5")),
-                        ButtonSegment(value: '6x6', label: Text("6x6")),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Screen Off Timeout",
+                            style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13)),
+                        const SizedBox(height: 2),
+                        Text("Set inactive screen sleep timeout on phone",
+                            style: TextStyle(
+                                color: isDark ? Colors.white38 : Colors.black45,
+                                fontSize: 11)),
                       ],
-                      selected: {_desktopGridSize},
-                      onSelectionChanged: (set) =>
-                          _updateSettings(() => _desktopGridSize = set.first),
+                    ),
+                    DropdownButton<int>(
+                      value: _deviceScreenTimeout,
+                      dropdownColor:
+                          isDark ? const Color(0xFF1E293B) : Colors.white,
+                      style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black87,
+                          fontWeight: FontWeight.bold),
+                      items: const [
+                        DropdownMenuItem(
+                            value: 15000, child: Text("15 Seconds")),
+                        DropdownMenuItem(
+                            value: 30000, child: Text("30 Seconds")),
+                        DropdownMenuItem(value: 60000, child: Text("1 Minute")),
+                        DropdownMenuItem(
+                            value: 120000, child: Text("2 Minutes")),
+                        DropdownMenuItem(
+                            value: 300000, child: Text("5 Minutes")),
+                        DropdownMenuItem(
+                            value: 600000, child: Text("10 Minutes")),
+                        DropdownMenuItem(
+                            value: 1800000, child: Text("30 Minutes")),
+                        DropdownMenuItem(
+                            value: 86400000, child: Text("Never Sleep (24h)")),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) {
+                          _updateSettings(() => _deviceScreenTimeout = val);
+                          DexSettingsService.applyDeviceScreenTimeout(val);
+                          _showToast("Device screen timeout updated ✓");
+                        }
+                      },
                     ),
                   ],
                 ),
+                Divider(
+                    height: 24,
+                    color: isDark ? Colors.white10 : Colors.black12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Stay Awake While Plugged In",
+                            style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13)),
+                        const SizedBox(height: 2),
+                        Text("Keep phone display awake during USB / DEX session",
+                            style: TextStyle(
+                                color: isDark ? Colors.white38 : Colors.black45,
+                                fontSize: 11)),
+                      ],
+                    ),
+                    Switch(
+                      value: _deviceStayAwakePlugged,
+                      activeColor: accent,
+                      onChanged: (v) {
+                        _updateSettings(() => _deviceStayAwakePlugged = v);
+                        DexSettingsService.applyDeviceStayAwake(v);
+                        _showToast(v
+                            ? "Device stay awake enabled ✓"
+                            : "Device stay awake disabled");
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Display Density (DPI) & Developer Freeform Mode Card
+          _buildCardContainer(
+            isDark: isDark,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("DENSITY & DESKTOP WINDOWING",
+                    style: TextStyle(
+                        color: isDark ? Colors.white54 : Colors.black54,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                        letterSpacing: 1.2)),
                 const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text("Show Desktop App Shortcuts",
-                        style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 13)),
-                    Switch(
-                      value: _showDesktopShortcuts,
-                      activeThumbColor: accent,
-                      onChanged: (v) =>
-                          _updateSettings(() => _showDesktopShortcuts = v),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                            "Display Density (DPI): ${_deviceDisplayDensity == 0 ? "Default Native" : "$_deviceDisplayDensity DPI"}",
+                            style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13)),
+                        const SizedBox(height: 2),
+                        Text("Adjust scale factor and UI density of connected device",
+                            style: TextStyle(
+                                color: isDark ? Colors.white38 : Colors.black45,
+                                fontSize: 11)),
+                      ],
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(Icons.restore_rounded, size: 14),
+                      label: const Text("Reset DPI"),
+                      style: TextButton.styleFrom(foregroundColor: accent),
+                      onPressed: () {
+                        _updateSettings(() => _deviceDisplayDensity = 0);
+                        DexSettingsService.applyDeviceDensity(0);
+                        _showToast("Device density reset to native ✓");
+                      },
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                Slider(
+                  value: _deviceDisplayDensity == 0
+                      ? 360.0
+                      : _deviceDisplayDensity.toDouble(),
+                  min: 240,
+                  max: 560,
+                  divisions: 16,
+                  activeColor: accent,
+                  label: "${_deviceDisplayDensity} DPI",
+                  onChanged: (v) {
+                    final dpi = v.round();
+                    _updateSettings(() => _deviceDisplayDensity = dpi);
+                    DexSettingsService.applyDeviceDensity(dpi);
+                  },
+                ),
+                Divider(
+                    height: 24,
+                    color: isDark ? Colors.white10 : Colors.black12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text("Auto-hide Taskbar",
-                        style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 13)),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Force Desktop Mode & Freeform Windows",
+                            style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13)),
+                        const SizedBox(height: 2),
+                        Text("Enable secondary display window management on Android",
+                            style: TextStyle(
+                                color: isDark ? Colors.white38 : Colors.black45,
+                                fontSize: 11)),
+                      ],
+                    ),
                     Switch(
-                      value: _autoHideTaskbar,
-                      activeThumbColor: accent,
-                      onChanged: (v) =>
-                          _updateSettings(() => _autoHideTaskbar = v),
+                      value: _deviceForceDesktopMode,
+                      activeColor: accent,
+                      onChanged: (v) {
+                        _updateSettings(() => _deviceForceDesktopMode = v);
+                        DexSettingsService.applyDeviceForceDesktopMode(v);
+                        _showToast(v
+                            ? "Desktop Freeform Mode enabled ✓"
+                            : "Desktop Freeform Mode disabled");
+                      },
+                    ),
+                  ],
+                ),
+                Divider(
+                    height: 24,
+                    color: isDark ? Colors.white10 : Colors.black12),
+                _buildSliderRow(
+                  "System Animation Scale",
+                  _deviceAnimationScale,
+                  0.0,
+                  2.0,
+                  (v) {
+                    _updateSettings(() => _deviceAnimationScale = v);
+                    DexSettingsService.applyDeviceAnimationScale(v);
+                  },
+                  accent,
+                  isDark,
+                  unit: "x",
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Input, Pointer & Visual Touch Feedback Card
+          _buildCardContainer(
+            isDark: isDark,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("POINTER & TOUCH CONTROLS",
+                    style: TextStyle(
+                        color: isDark ? Colors.white54 : Colors.black54,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                        letterSpacing: 1.2)),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Show Visual Touches",
+                            style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13)),
+                        const SizedBox(height: 2),
+                        Text("Show touch circles on Android phone during clicks",
+                            style: TextStyle(
+                                color: isDark ? Colors.white38 : Colors.black45,
+                                fontSize: 11)),
+                      ],
+                    ),
+                    Switch(
+                      value: _deviceShowTouches,
+                      activeColor: accent,
+                      onChanged: (v) {
+                        _updateSettings(() => _deviceShowTouches = v);
+                        DexSettingsService.applyDeviceShowTouches(v);
+                        _showToast(v
+                            ? "Visual touches enabled ✓"
+                            : "Visual touches disabled");
+                      },
+                    ),
+                  ],
+                ),
+                Divider(
+                    height: 24,
+                    color: isDark ? Colors.white10 : Colors.black12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Pointer Location Crosshairs",
+                            style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13)),
+                        const SizedBox(height: 2),
+                        Text("Display live X/Y touch coordinate bar at top of screen",
+                            style: TextStyle(
+                                color: isDark ? Colors.white38 : Colors.black45,
+                                fontSize: 11)),
+                      ],
+                    ),
+                    Switch(
+                      value: _devicePointerLocation,
+                      activeColor: accent,
+                      onChanged: (v) {
+                        _updateSettings(() => _devicePointerLocation = v);
+                        DexSettingsService.applyDevicePointerLocation(v);
+                      },
+                    ),
+                  ],
+                ),
+                Divider(
+                    height: 24,
+                    color: isDark ? Colors.white10 : Colors.black12),
+                _buildSliderRow(
+                  "Device Pointer Speed",
+                  _devicePointerSpeed.toDouble(),
+                  -7.0,
+                  7.0,
+                  (v) {
+                    final speed = v.round();
+                    _updateSettings(() => _devicePointerSpeed = speed);
+                    DexSettingsService.applyDevicePointerSpeed(speed);
+                  },
+                  accent,
+                  isDark,
+                  unit: "lvl",
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Battery Saver & Power Actions Card
+          _buildCardContainer(
+            isDark: isDark,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("BATTERY & DEVICE POWER ACTIONS",
+                    style: TextStyle(
+                        color: isDark ? Colors.white54 : Colors.black54,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                        letterSpacing: 1.2)),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Battery Saver Mode",
+                            style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13)),
+                        const SizedBox(height: 2),
+                        Text("Restrict background activities and throttle power consumption",
+                            style: TextStyle(
+                                color: isDark ? Colors.white38 : Colors.black45,
+                                fontSize: 11)),
+                      ],
+                    ),
+                    Switch(
+                      value: _deviceBatterySaver,
+                      activeColor: accent,
+                      onChanged: (v) {
+                        _updateSettings(() => _deviceBatterySaver = v);
+                        DexSettingsService.applyDeviceBatterySaver(v);
+                        _showToast(v
+                            ? "Battery saver enabled ✓"
+                            : "Battery saver disabled");
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1E293B),
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const Icon(Icons.restart_alt_rounded, size: 16),
+                      label: const Text("Reboot Phone"),
+                      onPressed: () {
+                        DexSettingsService.rebootDevice('');
+                        _showToast("Reboot command sent to phone");
+                      },
+                    ),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1E293B),
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const Icon(Icons.refresh_rounded, size: 16),
+                      label: const Text("Restart SystemUI"),
+                      onPressed: () {
+                        DexSettingsService.rebootDevice('systemui');
+                        _showToast("SystemUI restart command sent");
+                      },
+                    ),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1E293B),
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const Icon(Icons.lock_rounded, size: 16),
+                      label: const Text("Lock Phone Screen"),
+                      onPressed: () {
+                        DexSettingsService.wakeOrLockScreen(true);
+                      },
+                    ),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accent,
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const Icon(Icons.lock_open_rounded, size: 16),
+                      label: const Text("Wake & Unlock Keyguard"),
+                      onPressed: () {
+                        DexSettingsService.wakeOrLockScreen(false);
+                      },
                     ),
                   ],
                 ),
@@ -1715,195 +1673,26 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
     );
   }
 
-  // --- Category 3: Scrcpy Config ---
-  Widget _buildScrcpyConfigCategory(Color accent, bool isDark) {
+  // =========================================================================
+  // CATEGORY 2: Taskbar, Dock & Window Management (DEX)
+  // =========================================================================
+  Widget _buildTaskbarAndWindowManagerCategory(Color accent, bool isDark) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildCategoryHeader("Scrcpy & Mirroring", accent, isDark),
+          _buildCategoryHeader(
+              "Taskbar & Window Management", accent, isDark),
           const SizedBox(height: 20),
 
-          // App Opening Mode
+          // Dock Customization Card
           _buildCardContainer(
             isDark: isDark,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("APP OPENING MODE",
-                    style: TextStyle(
-                        color: isDark ? Colors.white54 : Colors.black54,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
-                        letterSpacing: 1.2)),
-                const SizedBox(height: 12),
-                ...[
-                  {
-                    'title': 'Default opening',
-                    'desc':
-                        'Built-in video pipeline inside Dex Desktop windows with seamless touch and drag mapping.'
-                  },
-                  {
-                    'title': 'Scrcpy standalone',
-                    'desc':
-                        'Launches apps directly in a dedicated native OS window using scrcpy binary.'
-                  },
-                ].map((opt) {
-                  final isSelected = _appOpeningMode == opt['title'];
-                  return InkWell(
-                    onTap: () =>
-                        _updateSettings(() => _appOpeningMode = opt['title']!),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      margin: const EdgeInsets.only(bottom: 6),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? accent.withValues(alpha: 0.15)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                        border: isSelected
-                            ? Border.all(color: accent.withValues(alpha: 0.4))
-                            : null,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isSelected
-                                ? Icons.radio_button_checked_rounded
-                                : Icons.radio_button_unchecked_rounded,
-                            color: isSelected
-                                ? accent
-                                : (isDark ? Colors.white38 : Colors.black38),
-                            size: 18,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(opt['title']!,
-                                    style: TextStyle(
-                                        color: isDark
-                                            ? Colors.white
-                                            : Colors.black87,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13)),
-                                const SizedBox(height: 2),
-                                Text(opt['desc']!,
-                                    style: TextStyle(
-                                        color: isDark
-                                            ? Colors.white38
-                                            : Colors.black45,
-                                        fontSize: 11)),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // App Launch Mode
-          _buildCardContainer(
-            isDark: isDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text("APP LAUNCH MODE",
-                    style: TextStyle(
-                        color: isDark ? Colors.white54 : Colors.black54,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
-                        letterSpacing: 1.2)),
-                const SizedBox(height: 12),
-                ...[
-                  {
-                    'title': 'Normal APP mode',
-                    'desc': 'Fixed resolution window optimized for standard mobile app aspect ratios.'
-                  },
-                  {
-                    'title': 'Resizable APP mode',
-                    'desc': 'Flexible resizing on desktop with dynamic scaling.'
-                  },
-                  {
-                    'title': 'Flex Display mode',
-                    'desc': 'Real-time auto display scaling powered natively by Scrcpy 4.0.'
-                  },
-                ].map((opt) {
-                  final isSelected = _appLaunchMode == opt['title'];
-                  return InkWell(
-                    onTap: () =>
-                        _updateSettings(() => _appLaunchMode = opt['title']!),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      margin: const EdgeInsets.only(bottom: 6),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? accent.withValues(alpha: 0.15)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                        border: isSelected
-                            ? Border.all(color: accent.withValues(alpha: 0.4))
-                            : null,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isSelected
-                                ? Icons.radio_button_checked_rounded
-                                : Icons.radio_button_unchecked_rounded,
-                            color: isSelected
-                                ? accent
-                                : (isDark ? Colors.white38 : Colors.black38),
-                            size: 18,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(opt['title']!,
-                                    style: TextStyle(
-                                        color: isDark
-                                            ? Colors.white
-                                            : Colors.black87,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13)),
-                                const SizedBox(height: 2),
-                                Text(opt['desc']!,
-                                    style: TextStyle(
-                                        color: isDark
-                                            ? Colors.white38
-                                            : Colors.black45,
-                                        fontSize: 11)),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Video Stream Specs
-          _buildCardContainer(
-            isDark: isDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text("VIDEO ENCODING & STREAM QUALITY",
+                Text("TASKBAR & DOCK CONFIGURATION",
                     style: TextStyle(
                         color: isDark ? Colors.white54 : Colors.black54,
                         fontWeight: FontWeight.bold,
@@ -1913,97 +1702,488 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text("Video Encoder",
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Taskbar Placement",
+                            style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13)),
+                        const SizedBox(height: 2),
+                        Text("Anchor taskbar position on screen",
+                            style: TextStyle(
+                                color: isDark ? Colors.white38 : Colors.black45,
+                                fontSize: 11)),
+                      ],
+                    ),
+                    DropdownButton<String>(
+                      value: _taskbarPosition,
+                      dropdownColor:
+                          isDark ? const Color(0xFF1E293B) : Colors.white,
+                      style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black87,
+                          fontWeight: FontWeight.bold),
+                      items: const [
+                        DropdownMenuItem(
+                            value: 'Bottom', child: Text("Bottom Dock")),
+                        DropdownMenuItem(value: 'Top', child: Text("Top Bar")),
+                        DropdownMenuItem(
+                            value: 'Left', child: Text("Left Panel")),
+                        DropdownMenuItem(
+                            value: 'Right', child: Text("Right Panel")),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) {
+                          _updateSettings(() => _taskbarPosition = val);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+                Divider(
+                    height: 24,
+                    color: isDark ? Colors.white10 : Colors.black12),
+                _buildSliderRow(
+                  "App Icon Size",
+                  _taskbarIconSize,
+                  32.0,
+                  54.0,
+                  (v) => _updateSettings(() => _taskbarIconSize = v),
+                  accent,
+                  isDark,
+                  unit: "px",
+                ),
+                Divider(
+                    height: 24,
+                    color: isDark ? Colors.white10 : Colors.black12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("24-Hour Clock Format",
+                            style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13)),
+                        const SizedBox(height: 2),
+                        Text("Display military style 24:00 time in taskbar tray",
+                            style: TextStyle(
+                                color: isDark ? Colors.white38 : Colors.black45,
+                                fontSize: 11)),
+                      ],
+                    ),
+                    Switch(
+                      value: _clockFormat24h,
+                      activeColor: accent,
+                      onChanged: (v) =>
+                          _updateSettings(() => _clockFormat24h = v),
+                    ),
+                  ],
+                ),
+                Divider(
+                    height: 24,
+                    color: isDark ? Colors.white10 : Colors.black12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Show System Tray Widgets",
+                            style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13)),
+                        const SizedBox(height: 2),
+                        Text("Show quick battery, sound, wifi, and health indicators",
+                            style: TextStyle(
+                                color: isDark ? Colors.white38 : Colors.black45,
+                                fontSize: 11)),
+                      ],
+                    ),
+                    Switch(
+                      value: _showSystemTrayWidgets,
+                      activeColor: accent,
+                      onChanged: (v) =>
+                          _updateSettings(() => _showSystemTrayWidgets = v),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Window Management & Snapping Card
+          _buildCardContainer(
+            isDark: isDark,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("MULTITASKING & WINDOW SNAPPING",
+                    style: TextStyle(
+                        color: isDark ? Colors.white54 : Colors.black54,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                        letterSpacing: 1.2)),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Intelligent Window Snapping",
+                            style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13)),
+                        const SizedBox(height: 2),
+                        Text("Snap windows to screen edges and corners (50% / 25% tiling)",
+                            style: TextStyle(
+                                color: isDark ? Colors.white38 : Colors.black45,
+                                fontSize: 11)),
+                      ],
+                    ),
+                    Switch(
+                      value: _windowSnappingEnabled,
+                      activeColor: accent,
+                      onChanged: (v) =>
+                          _updateSettings(() => _windowSnappingEnabled = v),
+                    ),
+                  ],
+                ),
+                Divider(
+                    height: 24,
+                    color: isDark ? Colors.white10 : Colors.black12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Glassmorphic Snap Preview Ghost Box",
+                            style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13)),
+                        const SizedBox(height: 2),
+                        Text("Show glowing neon preview box before dropping snapped window",
+                            style: TextStyle(
+                                color: isDark ? Colors.white38 : Colors.black45,
+                                fontSize: 11)),
+                      ],
+                    ),
+                    Switch(
+                      value: _windowSnapGhostPreview,
+                      activeColor: accent,
+                      onChanged: (v) =>
+                          _updateSettings(() => _windowSnapGhostPreview = v),
+                    ),
+                  ],
+                ),
+                Divider(
+                    height: 24,
+                    color: isDark ? Colors.white10 : Colors.black12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Natural Mouse Scrolling",
+                            style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13)),
+                        const SizedBox(height: 2),
+                        Text("Reverse wheel scroll direction for touch-like scrolling",
+                            style: TextStyle(
+                                color: isDark ? Colors.white38 : Colors.black45,
+                                fontSize: 11)),
+                      ],
+                    ),
+                    Switch(
+                      value: _naturalScrolling,
+                      activeColor: accent,
+                      onChanged: (v) =>
+                          _updateSettings(() => _naturalScrolling = v),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // =========================================================================
+  // CATEGORY 3: Stream & Performance Engine (DEX & Companion)
+  // =========================================================================
+  Widget _buildStreamEngineCategory(Color accent, bool isDark) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildCategoryHeader(
+              "Stream & Performance Engine", accent, isDark),
+          const SizedBox(height: 20),
+
+          // Performance Presets Card
+          _buildCardContainer(
+            isDark: isDark,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("STREAMING PERFORMANCE PRESETS",
+                    style: TextStyle(
+                        color: isDark ? Colors.white54 : Colors.black54,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                        letterSpacing: 1.2)),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    'Ultra Low Latency',
+                    'Balanced 60 FPS',
+                    'High Quality 1080p'
+                  ].map((preset) {
+                    final isSelected = _streamPerformancePreset == preset;
+                    return Expanded(
+                      child: InkWell(
+                        onTap: () {
+                          _updateSettings(() {
+                            _streamPerformancePreset = preset;
+                            if (preset == 'Ultra Low Latency') {
+                              _scrcpyMaxFps = 60;
+                              _scrcpyBitrate = '4M';
+                              _scrcpyMaxResolution = '720';
+                            } else if (preset == 'Balanced 60 FPS') {
+                              _scrcpyMaxFps = 60;
+                              _scrcpyBitrate = '8M';
+                              _scrcpyMaxResolution = '1080';
+                            } else {
+                              _scrcpyMaxFps = 120;
+                              _scrcpyBitrate = '16M';
+                              _scrcpyMaxResolution = 'Native';
+                            }
+                          });
+                          _showToast("Applied $preset profile ✓");
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 12, horizontal: 8),
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? accent.withValues(alpha: 0.2)
+                                : (isDark
+                                    ? const Color(0xFF0F172A)
+                                    : const Color(0xFFE2E8F0)),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                                color: isSelected ? accent : Colors.transparent,
+                                width: 1.5),
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                preset == 'Ultra Low Latency'
+                                    ? Icons.bolt_rounded
+                                    : (preset == 'Balanced 60 FPS'
+                                        ? Icons.tune_rounded
+                                        : Icons.high_quality_rounded),
+                                color: isSelected
+                                    ? accent
+                                    : (isDark ? Colors.white70 : Colors.black87),
+                                size: 20,
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                preset,
+                                style: TextStyle(
+                                    color: isDark
+                                        ? Colors.white
+                                        : Colors.black87,
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
+                                    fontSize: 11),
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Codec, Bitrate, Resolution & FPS Card
+          _buildCardContainer(
+            isDark: isDark,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("VIDEO ENCODING & FPS TUNING",
+                    style: TextStyle(
+                        color: isDark ? Colors.white54 : Colors.black54,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                        letterSpacing: 1.2)),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text("Video Codec",
                         style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 13)),
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600)),
                     DropdownButton<String>(
                       value: _videoEncoder,
                       dropdownColor:
                           isDark ? const Color(0xFF1E293B) : Colors.white,
                       style: TextStyle(
                           color: isDark ? Colors.white : Colors.black87,
-                          fontSize: 12),
-                      items: ['Auto', 'H.264', 'H.265 (HEVC)', 'AV1']
-                          .map((e) =>
-                              DropdownMenuItem(value: e, child: Text(e)))
-                          .toList(),
-                      onChanged: (v) =>
-                          _updateSettings(() => _videoEncoder = v!),
+                          fontWeight: FontWeight.bold),
+                      items: const [
+                        DropdownMenuItem(
+                            value: 'Auto',
+                            child: Text("Auto (Recommended)")),
+                        DropdownMenuItem(
+                            value: 'H.264', child: Text("H.264 / AVC")),
+                        DropdownMenuItem(
+                            value: 'H.265',
+                            child: Text("H.265 / HEVC (High Efficiency)")),
+                        DropdownMenuItem(
+                            value: 'AV1', child: Text("AV1 (Modern Next-Gen)")),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) {
+                          _updateSettings(() => _videoEncoder = val);
+                        }
+                      },
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                Divider(
+                    height: 20,
+                    color: isDark ? Colors.white10 : Colors.black12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text("Max Resolution",
+                    Text("Max Framerate (FPS)",
                         style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 13)),
-                    DropdownButton<String>(
-                      value: _scrcpyMaxResolution,
-                      dropdownColor:
-                          isDark ? const Color(0xFF1E293B) : Colors.white,
-                      style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87,
-                          fontSize: 12),
-                      items: ['720', '1080', '1440', 'Native']
-                          .map((e) => DropdownMenuItem(
-                              value: e,
-                              child: Text(e == 'Native' ? 'Native (Original)' : '${e}p')))
-                          .toList(),
-                      onChanged: (v) =>
-                          _updateSettings(() => _scrcpyMaxResolution = v!),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text("Framerate Cap",
-                        style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 13)),
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600)),
                     DropdownButton<int>(
                       value: _scrcpyMaxFps,
                       dropdownColor:
                           isDark ? const Color(0xFF1E293B) : Colors.white,
                       style: TextStyle(
                           color: isDark ? Colors.white : Colors.black87,
-                          fontSize: 12),
-                      items: [30, 60, 90, 120]
-                          .map((fps) => DropdownMenuItem(
-                              value: fps, child: Text('$fps FPS')))
-                          .toList(),
-                      onChanged: (v) =>
-                          _updateSettings(() => _scrcpyMaxFps = v!),
+                          fontWeight: FontWeight.bold),
+                      items: const [
+                        DropdownMenuItem(value: 30, child: Text("30 FPS")),
+                        DropdownMenuItem(
+                            value: 60, child: Text("60 FPS (Smooth)")),
+                        DropdownMenuItem(value: 90, child: Text("90 FPS")),
+                        DropdownMenuItem(
+                            value: 120, child: Text("120 FPS (Ultra Pro)")),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) {
+                          _updateSettings(() => _scrcpyMaxFps = val);
+                        }
+                      },
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                Divider(
+                    height: 20,
+                    color: isDark ? Colors.white10 : Colors.black12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text("Bitrate",
+                    Text("Video Bitrate",
                         style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 13)),
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600)),
                     DropdownButton<String>(
                       value: _scrcpyBitrate,
                       dropdownColor:
                           isDark ? const Color(0xFF1E293B) : Colors.white,
                       style: TextStyle(
                           color: isDark ? Colors.white : Colors.black87,
-                          fontSize: 12),
-                      items: ['4M', '8M', '16M', '24M']
-                          .map((b) => DropdownMenuItem(
-                              value: b,
-                              child: Text('$b (Optimal)')))
-                          .toList(),
-                      onChanged: (v) =>
-                          _updateSettings(() => _scrcpyBitrate = v!),
+                          fontWeight: FontWeight.bold),
+                      items: const [
+                        DropdownMenuItem(
+                            value: '2M', child: Text("2 Mbps (Low Data)")),
+                        DropdownMenuItem(
+                            value: '4M', child: Text("4 Mbps (Fast)")),
+                        DropdownMenuItem(
+                            value: '8M',
+                            child: Text("8 Mbps (Standard DEX)")),
+                        DropdownMenuItem(
+                            value: '16M', child: Text("16 Mbps (Crisp HD)")),
+                        DropdownMenuItem(
+                            value: '32M', child: Text("32 Mbps (Lossless)")),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) {
+                          _updateSettings(() => _scrcpyBitrate = val);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+                Divider(
+                    height: 20,
+                    color: isDark ? Colors.white10 : Colors.black12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text("Resolution Limit",
+                        style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600)),
+                    DropdownButton<String>(
+                      value: _scrcpyMaxResolution,
+                      dropdownColor:
+                          isDark ? const Color(0xFF1E293B) : Colors.white,
+                      style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black87,
+                          fontWeight: FontWeight.bold),
+                      items: const [
+                        DropdownMenuItem(
+                            value: 'Native', child: Text("Native Display")),
+                        DropdownMenuItem(
+                            value: '1440', child: Text("1440p (QHD)")),
+                        DropdownMenuItem(
+                            value: '1080', child: Text("1080p (FHD)")),
+                        DropdownMenuItem(
+                            value: '720', child: Text("720p (HD)")),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) {
+                          _updateSettings(() => _scrcpyMaxResolution = val);
+                        }
+                      },
                     ),
                   ],
                 ),
@@ -2012,13 +2192,13 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
           ),
           const SizedBox(height: 16),
 
-          // Power & Audio Flags
+          // Mirror Options & Power State Card
           _buildCardContainer(
             isDark: isDark,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("SESSION POWER & AUDIO FLAGS",
+                Text("MIRRORING BEHAVIOR",
                     style: TextStyle(
                         color: isDark ? Colors.white54 : Colors.black54,
                         fontWeight: FontWeight.bold,
@@ -2028,74 +2208,55 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text("Turn off phone screen while mirroring",
-                        style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 13)),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Turn Off Phone Screen While Mirroring",
+                            style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13)),
+                        const SizedBox(height: 2),
+                        Text("Save phone battery and reduce device thermal heat",
+                            style: TextStyle(
+                                color: isDark ? Colors.white38 : Colors.black45,
+                                fontSize: 11)),
+                      ],
+                    ),
                     Switch(
                       value: _turnScreenOffOnMirror,
-                      activeThumbColor: accent,
+                      activeColor: accent,
                       onChanged: (v) =>
                           _updateSettings(() => _turnScreenOffOnMirror = v),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text("Keep device awake during session",
-                        style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 13)),
-                    Switch(
-                      value: _stayAwakeOnMirror,
-                      activeThumbColor: accent,
-                      onChanged: (v) =>
-                          _updateSettings(() => _stayAwakeOnMirror = v),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
+                Divider(
+                    height: 20,
+                    color: isDark ? Colors.white10 : Colors.black12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text("Forward phone audio to desktop",
+                        Text("Auto-Mute Phone Speaker on DEX Connection",
                             style: TextStyle(
-                                color: isDark ? Colors.white70 : Colors.black87,
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
                                 fontSize: 13)),
                         const SizedBox(height: 2),
-                        Text("Streams all phone sound to Dex PC speakers",
+                        Text("Route all sounds exclusively to Linux PC speakers",
                             style: TextStyle(
                                 color: isDark ? Colors.white38 : Colors.black45,
-                                fontSize: 10)),
+                                fontSize: 11)),
                       ],
                     ),
                     Switch(
-                      value: _forwardAudio,
-                      activeThumbColor: accent,
-                      onChanged: (v) async {
-                        _updateSettings(() {
-                          _forwardAudio = v;
-                          _audioOutputTarget = v
-                              ? DexAudioRoutingService.dexSpeaker
-                              : DexAudioRoutingService.androidSpeaker;
-                        });
-                        final target = v
-                            ? DexAudioRoutingService.dexSpeaker
-                            : DexAudioRoutingService.androidSpeaker;
-                        final ok =
-                            await DexAudioRoutingService.switchAudioDestination(
-                                target);
-                        _showToast(ok
-                            ? (v
-                                ? "Audio forwarded to Dex Desktop ✓"
-                                : "Audio routed back to Phone ✓")
-                            : "Could not switch audio");
-                      },
+                      value: _autoMutePhoneOnDex,
+                      activeColor: accent,
+                      onChanged: (v) =>
+                          _updateSettings(() => _autoMutePhoneOnDex = v),
                     ),
                   ],
                 ),
@@ -2107,639 +2268,9 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
     );
   }
 
-  // --- Category 4: Clipboard Manager ---
-  Widget _buildClipboardCategory(Color accent, bool isDark) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildCategoryHeader("Clipboard Flow & History", accent, isDark),
-          const SizedBox(height: 20),
-
-          // Master Sync Switch
-          _buildCardContainer(
-            isDark: isDark,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text("Sync Across Devices",
-                        style: TextStyle(
-                            color: accent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14)),
-                    const SizedBox(height: 2),
-                    Text("Bi-directional real-time clipboard sharing",
-                        style: TextStyle(
-                            color: isDark ? Colors.white38 : Colors.black45,
-                            fontSize: 11)),
-                  ],
-                ),
-                Switch(
-                  value: _syncClipboard,
-                  activeThumbColor: accent,
-                  onChanged: (v) =>
-                      _updateSettings(() => _syncClipboard = v),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Transfer Direction Switches
-          _buildCardContainer(
-            isDark: isDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text("TRANSFER DIRECTION",
-                    style: TextStyle(
-                        color: isDark ? Colors.white54 : Colors.black54,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
-                        letterSpacing: 1.2)),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text("Android -> Linux",
-                        style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 13)),
-                    Switch(
-                      value: _androidToLinux,
-                      activeThumbColor: accent,
-                      onChanged: (v) =>
-                          _updateSettings(() => _androidToLinux = v),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text("Linux -> Android",
-                        style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 13)),
-                    Switch(
-                      value: _linuxToAndroid,
-                      activeThumbColor: accent,
-                      onChanged: (v) =>
-                          _updateSettings(() => _linuxToAndroid = v),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Preferences & Storage
-          _buildCardContainer(
-            isDark: isDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text("STORAGE & PREVIEW",
-                    style: TextStyle(
-                        color: isDark ? Colors.white54 : Colors.black54,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
-                        letterSpacing: 1.2)),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text("Auto Save Images to Downloads",
-                            style: TextStyle(
-                                color: isDark ? Colors.white70 : Colors.black87,
-                                fontSize: 13)),
-                        const SizedBox(height: 2),
-                        Text("Saved to ~/Downloads/dex_sync",
-                            style: TextStyle(
-                                color: isDark ? Colors.white38 : Colors.black45,
-                                fontSize: 10)),
-                      ],
-                    ),
-                    Switch(
-                      value: _saveImagesAuto,
-                      activeThumbColor: accent,
-                      onChanged: (v) =>
-                          _updateSettings(() => _saveImagesAuto = v),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text("Auto Open Copied Links",
-                        style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 13)),
-                    Switch(
-                      value: _autoOpenLinks,
-                      activeThumbColor: accent,
-                      onChanged: (v) =>
-                          _updateSettings(() => _autoOpenLinks = v),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text("Floating Preview Toast",
-                        style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black87,
-                            fontSize: 13)),
-                    Switch(
-                      value: _clipboardPreview,
-                      activeThumbColor: accent,
-                      onChanged: (v) =>
-                          _updateSettings(() => _clipboardPreview = v),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Live Clipboard History Viewer & Test Sync Button
-          _buildCardContainer(
-            isDark: isDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text("CLIPBOARD HISTORY BUFFER",
-                        style: TextStyle(
-                            color: isDark ? Colors.white54 : Colors.black54,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 10,
-                            letterSpacing: 1.2)),
-                    TextButton.icon(
-                      icon: const Icon(Icons.delete_sweep_rounded, size: 16),
-                      label: const Text("Clear History", style: TextStyle(fontSize: 11)),
-                      onPressed: () {
-                        ClipboardSyncService.clearHistory();
-                        _showToast("Clipboard history cleared.");
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                ValueListenableBuilder<List<String>>(
-                  valueListenable: ClipboardSyncService.historyNotifier,
-                  builder: (context, history, _) {
-                    if (history.isEmpty) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Text("No items in clipboard history yet.",
-                            style: TextStyle(
-                                color: isDark ? Colors.white38 : Colors.black45,
-                                fontSize: 12)),
-                      );
-                    }
-                    return Column(
-                      children: history.take(4).map((item) {
-                        return Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
-                          margin: const EdgeInsets.only(bottom: 6),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF0F172A)
-                                : const Color(0xFFE2E8F0),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(Icons.content_paste_rounded,
-                                  color: accent, size: 14),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  item,
-                                  style: TextStyle(
-                                      color: isDark
-                                          ? Colors.white70
-                                          : Colors.black87,
-                                      fontSize: 11),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.copy_rounded, size: 14),
-                                tooltip: "Copy",
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(
-                                    minWidth: 24, minHeight: 24),
-                                onPressed: () {
-                                  Clipboard.setData(
-                                      ClipboardData(text: item));
-                                  _showToast("Copied to clipboard!");
-                                },
-                              ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-                    );
-                  },
-                ),
-                const SizedBox(height: 12),
-                ElevatedButton.icon(
-                  icon: const Icon(Icons.send_rounded, size: 16),
-                  label: const Text("Send Test Sync Payload to Phone"),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                  onPressed: () async {
-                    final timestamp = DateTime.now().toLocal().toString().substring(11, 19);
-                    final testMsg = "Synced from Android-Dex Desktop @ $timestamp";
-                    final ok = await ClipboardSyncService.testSyncPayload(testMsg);
-                    _showToast(ok ? "Payload sent: $testMsg ✓" : "Sync pass failed.");
-                  },
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --- Category 5: Paired Devices ---
-  Widget _buildPairedDevicesCategory(Color accent, bool isDark) {
-    final computerName = DesktopIdentityService.getComputerName();
-    final deviceId = DesktopIdentityService.cachedId ?? "dex-desktop-linux";
-    final token = DesktopIdentityService.activeAuthToken ??
-        "d919769d2801490e9df5d4bc6fbf0bb7";
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildCategoryHeader("Paired Devices & Wireless ADB", accent, isDark),
-          const SizedBox(height: 20),
-
-          // Current Identity Card
-          _buildCardContainer(
-            isDark: isDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text("CURRENT DESKTOP IDENTITY",
-                    style: TextStyle(
-                        color: isDark ? Colors.white54 : Colors.black54,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
-                        letterSpacing: 1.2)),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                            color:
-                                const Color(0xFF10B981).withValues(alpha: 0.5)),
-                      ),
-                      child: const Icon(Icons.computer_rounded,
-                          color: Color(0xFF34D399), size: 24),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(computerName,
-                              style: TextStyle(
-                                  color: isDark ? Colors.white : Colors.black87,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15)),
-                          const SizedBox(height: 2),
-                          const Text(
-                              "IP: 127.0.0.1 • Status: Paired & Authorized",
-                              style: TextStyle(
-                                  color: Color(0xFF34D399), fontSize: 11)),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Text("CONNECTED",
-                          style: TextStyle(
-                              color: Color(0xFF34D399),
-                              fontWeight: FontWeight.bold,
-                              fontSize: 10)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                _buildInfoRow("Device UUID", deviceId, isDark),
-                const SizedBox(height: 8),
-                _buildInfoRow(
-                    "Security Token",
-                    token.length > 16 ? "${token.substring(0, 16)}..." : token,
-                    isDark),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Detected ADB Devices List
-          _buildCardContainer(
-            isDark: isDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text("ACTIVE & DETECTED DEVICES",
-                        style: TextStyle(
-                            color: isDark ? Colors.white54 : Colors.black54,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 10,
-                            letterSpacing: 1.2)),
-                    IconButton(
-                      icon: const Icon(Icons.refresh_rounded, size: 16),
-                      tooltip: "Scan devices",
-                      onPressed: _loadSystemDiagnostics,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                if (_detectedDevices.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      "No physical USB or Wireless ADB devices currently detected. Plug in a USB cable or pair wirelessly below.",
-                      style: TextStyle(
-                          color: isDark ? Colors.white38 : Colors.black45,
-                          fontSize: 11),
-                    ),
-                  )
-                else
-                  Column(
-                    children: _detectedDevices.map((d) {
-                      return Container(
-                        padding: const EdgeInsets.all(10),
-                        margin: const EdgeInsets.only(bottom: 6),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0xFF0F172A)
-                              : const Color(0xFFE2E8F0),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              d.isWireless ? Icons.wifi_tethering : Icons.usb,
-                              color: const Color(0xFF10B981),
-                              size: 20,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(d.model,
-                                      style: TextStyle(
-                                          color: isDark
-                                              ? Colors.white
-                                              : Colors.black87,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 12)),
-                                  Text(
-                                      "Serial: ${d.serial} (${d.connectionType})",
-                                      style: TextStyle(
-                                          color: isDark
-                                              ? Colors.white38
-                                              : Colors.black45,
-                                          fontSize: 10)),
-                                ],
-                              ),
-                            ),
-                            if (!d.isWireless)
-                              OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: accent,
-                                  side: BorderSide(color: accent),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                                onPressed: () async {
-                                  _showToast("Switching ${d.model} to TCP/IP...");
-                                  final ok = await AdbDeviceScanner.enableTcpipMode(d.serial);
-                                  _showToast(ok ? "TCP/IP port 5555 enabled ✓" : "TCP/IP failed.");
-                                },
-                                child: const Text("Switch to Wi-Fi",
-                                    style: TextStyle(fontSize: 10)),
-                              ),
-                          ],
-                        ),
-                      );
-                    }).toList(),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Pair New Wireless ADB Device
-          _buildCardContainer(
-            isDark: isDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text("PAIR NEW WIRELESS ADB DEVICE",
-                    style: TextStyle(
-                        color: isDark ? Colors.white54 : Colors.black54,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
-                        letterSpacing: 1.2)),
-                const SizedBox(height: 4),
-                Text(
-                    "On your Android phone, enable 'Wireless debugging' in Developer options, tap 'Pair device with pairing code'.",
-                    style: TextStyle(
-                        color: isDark ? Colors.white38 : Colors.black45,
-                        fontSize: 11)),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: TextField(
-                        controller: _pairIpController,
-                        style: TextStyle(
-                            color: isDark ? Colors.white : Colors.black87,
-                            fontSize: 12),
-                        decoration: InputDecoration(
-                          labelText: "IP Address",
-                          labelStyle: TextStyle(
-                              color: isDark ? Colors.white54 : Colors.black54,
-                              fontSize: 11),
-                          filled: true,
-                          fillColor: isDark
-                              ? const Color(0xFF0F172A)
-                              : const Color(0xFFE2E8F0),
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: BorderSide.none),
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      flex: 1,
-                      child: TextField(
-                        controller: _pairPortController,
-                        style: TextStyle(
-                            color: isDark ? Colors.white : Colors.black87,
-                            fontSize: 12),
-                        decoration: InputDecoration(
-                          labelText: "Port",
-                          labelStyle: TextStyle(
-                              color: isDark ? Colors.white54 : Colors.black54,
-                              fontSize: 11),
-                          filled: true,
-                          fillColor: isDark
-                              ? const Color(0xFF0F172A)
-                              : const Color(0xFFE2E8F0),
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: BorderSide.none),
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      flex: 1,
-                      child: TextField(
-                        controller: _pairCodeController,
-                        style: TextStyle(
-                            color: isDark ? Colors.white : Colors.black87,
-                            fontSize: 12),
-                        decoration: InputDecoration(
-                          labelText: "6-Digit Code",
-                          labelStyle: TextStyle(
-                              color: isDark ? Colors.white54 : Colors.black54,
-                              fontSize: 11),
-                          filled: true,
-                          fillColor: isDark
-                              ? const Color(0xFF0F172A)
-                              : const Color(0xFFE2E8F0),
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: BorderSide.none),
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: accent,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
-                      ),
-                      onPressed: _isPairing ? null : _pairWirelessDevice,
-                      child: _isPairing
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                  color: Colors.white, strokeWidth: 2))
-                          : const Text("Pair Device"),
-                    ),
-                  ],
-                ),
-                if (_pairingStatusMessage != null) ...[
-                  const SizedBox(height: 8),
-                  Text(_pairingStatusMessage!,
-                      style: TextStyle(
-                          color: _pairingStatusMessage!.contains('✓')
-                              ? const Color(0xFF34D399)
-                              : Colors.amber,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11)),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Security Actions
-          _buildCardContainer(
-            isDark: isDark,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                ElevatedButton.icon(
-                  icon: const Icon(Icons.security_update_good_rounded, size: 16),
-                  label: const Text("Re-authenticate Companion Handshake"),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1E293B),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                  onPressed: () {
-                    PairingService.requestPairing();
-                    _showToast("Companion security handshake renewed ✓");
-                  },
-                ),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.lock_reset_rounded, size: 16),
-                  label: const Text("Revoke Pairing"),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.redAccent,
-                    side: const BorderSide(color: Colors.redAccent),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                  onPressed: () {
-                    DesktopIdentityService.activeAuthToken = null;
-                    _showToast("Pairing token revoked.");
-                  },
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --- Category 6: Audio & Sound System ---
+  // =========================================================================
+  // CATEGORY 4: Audio & Sound System
+  // =========================================================================
   Widget _buildAudioCategory(Color accent, bool isDark) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -2773,7 +2304,9 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                       child: InkWell(
                         onTap: () {
                           _updateSettings(() => _soundProfile = prof);
-                          final mode = prof == 'Mute' ? 0 : (prof == 'Vibrate' ? 1 : 2);
+                          final mode = prof == 'Mute'
+                              ? 0
+                              : (prof == 'Vibrate' ? 1 : 2);
                           DexAudioRoutingService.setRingerMode(mode);
                         },
                         borderRadius: BorderRadius.circular(10),
@@ -2836,46 +2369,66 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                         letterSpacing: 1.2)),
                 const SizedBox(height: 12),
 
-                // Media Stream
-                _buildVolumeSliderRow("Media", Icons.music_note_rounded, _mediaVolume,
+                _buildVolumeSliderRow(
+                    "Media",
+                    Icons.music_note_rounded,
+                    _mediaVolume,
                     (v) {
-                  _updateSettings(() => _mediaVolume = v);
-                  _setStreamVolume(3, v);
-                }, accent, isDark),
+                      _updateSettings(() => _mediaVolume = v);
+                      _setStreamVolume(3, v);
+                    },
+                    accent,
+                    isDark),
 
-                // Ringtone Stream
-                _buildVolumeSliderRow("Ringtone", Icons.notifications_active_rounded,
-                    _ringVolume, (v) {
-                  _updateSettings(() => _ringVolume = v);
-                  _setStreamVolume(2, v);
-                }, accent, isDark),
-
-                // Notification Stream
-                _buildVolumeSliderRow("Notifications", Icons.notifications_rounded,
-                    _notificationVolume, (v) {
-                  _updateSettings(() => _notificationVolume = v);
-                  _setStreamVolume(5, v);
-                }, accent, isDark),
-
-                // Alarm Stream
-                _buildVolumeSliderRow("Alarms", Icons.alarm_rounded, _alarmVolume,
+                _buildVolumeSliderRow(
+                    "Ringtone",
+                    Icons.notifications_active_rounded,
+                    _ringVolume,
                     (v) {
-                  _updateSettings(() => _alarmVolume = v);
-                  _setStreamVolume(4, v);
-                }, accent, isDark),
+                      _updateSettings(() => _ringVolume = v);
+                      _setStreamVolume(2, v);
+                    },
+                    accent,
+                    isDark),
 
-                // Call Stream
-                _buildVolumeSliderRow("Voice Call", Icons.phone_in_talk_rounded,
-                    _callVolume, (v) {
-                  _updateSettings(() => _callVolume = v);
-                  _setStreamVolume(0, v);
-                }, accent, isDark),
+                _buildVolumeSliderRow(
+                    "Notifications",
+                    Icons.notifications_rounded,
+                    _notificationVolume,
+                    (v) {
+                      _updateSettings(() => _notificationVolume = v);
+                      _setStreamVolume(5, v);
+                    },
+                    accent,
+                    isDark),
+
+                _buildVolumeSliderRow(
+                    "Alarms",
+                    Icons.alarm_rounded,
+                    _alarmVolume,
+                    (v) {
+                      _updateSettings(() => _alarmVolume = v);
+                      _setStreamVolume(4, v);
+                    },
+                    accent,
+                    isDark),
+
+                _buildVolumeSliderRow(
+                    "Voice Call",
+                    Icons.phone_in_talk_rounded,
+                    _callVolume,
+                    (v) {
+                      _updateSettings(() => _callVolume = v);
+                      _setStreamVolume(0, v);
+                    },
+                    accent,
+                    isDark),
               ],
             ),
           ),
           const SizedBox(height: 16),
 
-          // Audio Output Destination Routing (Android Speaker vs Dex Speaker vs BT)
+          // Audio Output Destination Routing
           _buildCardContainer(
             isDark: isDark,
             child: Column(
@@ -2891,22 +2444,29 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                             fontSize: 10,
                             letterSpacing: 1.2)),
                     ValueListenableBuilder<bool>(
-                      valueListenable: DexAudioRoutingService.isStreamingNotifier,
+                      valueListenable:
+                          DexAudioRoutingService.isStreamingNotifier,
                       builder: (context, isStreaming, _) {
                         if (!isStreaming) return const SizedBox.shrink();
                         return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF10B981).withValues(alpha: 0.2),
+                            color:
+                                const Color(0xFF10B981).withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.graphic_eq_rounded, color: Color(0xFF34D399), size: 14),
+                              Icon(Icons.graphic_eq_rounded,
+                                  color: Color(0xFF34D399), size: 14),
                               SizedBox(width: 4),
                               Text("PC Audio Streaming Active",
-                                  style: TextStyle(color: Color(0xFF34D399), fontSize: 10, fontWeight: FontWeight.bold)),
+                                  style: TextStyle(
+                                      color: Color(0xFF34D399),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold)),
                             ],
                           ),
                         );
@@ -2918,17 +2478,20 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                 ...[
                   {
                     'name': DexAudioRoutingService.androidSpeaker,
-                    'desc': 'Plays audio directly from your phone\'s internal speaker.',
+                    'desc':
+                        'Plays audio directly from your phone\'s internal speaker.',
                     'icon': Icons.phone_android_rounded,
                   },
                   {
                     'name': DexAudioRoutingService.dexSpeaker,
-                    'desc': 'Forwards phone audio in real-time to Linux PC / Dex desktop speakers.',
+                    'desc':
+                        'Forwards phone audio in real-time to Linux PC / Dex desktop speakers.',
                     'icon': Icons.speaker_group_rounded,
                   },
                   {
                     'name': DexAudioRoutingService.bluetooth,
-                    'desc': 'Routes phone sound to paired Bluetooth headphones or speakers.',
+                    'desc':
+                        'Routes phone sound to paired Bluetooth headphones or speakers.',
                     'icon': Icons.bluetooth_audio_rounded,
                   },
                 ].map((dest) {
@@ -2938,17 +2501,23 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                   return InkWell(
                     onTap: () async {
                       _updateSettings(() => _audioOutputTarget = destName);
-                      final ok = await DexAudioRoutingService.switchAudioDestination(destName);
-                      _showToast(ok ? "Audio routed to $destName ✓" : "Could not switch audio");
+                      final ok = await DexAudioRoutingService
+                          .switchAudioDestination(destName);
+                      _showToast(ok
+                          ? "Audio routed to $destName ✓"
+                          : "Could not switch audio");
                     },
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
                       margin: const EdgeInsets.only(bottom: 8),
                       decoration: BoxDecoration(
                         color: isSelected
                             ? accent.withValues(alpha: 0.15)
-                            : (isDark ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0)),
+                            : (isDark
+                                ? const Color(0xFF0F172A)
+                                : const Color(0xFFE2E8F0)),
                         borderRadius: BorderRadius.circular(12),
                         border: isSelected
                             ? Border.all(color: accent, width: 1.5)
@@ -2958,7 +2527,9 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                         children: [
                           Icon(
                             dest['icon'] as IconData,
-                            color: isSelected ? accent : (isDark ? Colors.white70 : Colors.black87),
+                            color: isSelected
+                                ? accent
+                                : (isDark ? Colors.white70 : Colors.black87),
                             size: 22,
                           ),
                           const SizedBox(width: 14),
@@ -2970,9 +2541,15 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                                   destName,
                                   style: TextStyle(
                                     color: isSelected
-                                        ? (isDark ? Colors.white : Colors.black87)
-                                        : (isDark ? Colors.white70 : Colors.black87),
-                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                                        ? (isDark
+                                            ? Colors.white
+                                            : Colors.black87)
+                                        : (isDark
+                                            ? Colors.white70
+                                            : Colors.black87),
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.w600,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -2980,7 +2557,9 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                                 Text(
                                   dest['desc'] as String,
                                   style: TextStyle(
-                                    color: isDark ? Colors.white38 : Colors.black45,
+                                    color: isDark
+                                        ? Colors.white38
+                                        : Colors.black45,
                                     fontSize: 11,
                                   ),
                                 ),
@@ -2988,7 +2567,8 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                             ),
                           ),
                           if (isSelected)
-                            Icon(Icons.check_circle_rounded, color: accent, size: 20),
+                            Icon(Icons.check_circle_rounded,
+                                color: accent, size: 20),
                         ],
                       ),
                     ),
@@ -3002,43 +2582,336 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
     );
   }
 
-  Widget _buildVolumeSliderRow(String label, IconData icon, double val,
-      ValueChanged<double> onChanged, Color accent, bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
+  // =========================================================================
+  // CATEGORY 5: Clipboard Flow & Continuity
+  // =========================================================================
+  Widget _buildClipboardCategory(Color accent, bool isDark) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon,
-              color: isDark ? Colors.white54 : Colors.black54, size: 16),
-          const SizedBox(width: 10),
-          SizedBox(
-            width: 90,
-            child: Text(label,
-                style: TextStyle(
-                    color: isDark ? Colors.white70 : Colors.black87,
-                    fontSize: 12)),
-          ),
-          Expanded(
-            child: Slider(
-              value: val,
-              activeColor: accent,
-              onChanged: onChanged,
+          _buildCategoryHeader("Clipboard Flow & History", accent, isDark),
+          const SizedBox(height: 20),
+
+          // Master Toggle Card
+          _buildCardContainer(
+            isDark: isDark,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text("Bidirectional Clipboard Sync",
+                        style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14)),
+                    const SizedBox(height: 2),
+                    Text("Instantly sync copied text and images between Linux PC and Android",
+                        style: TextStyle(
+                            color: isDark ? Colors.white38 : Colors.black45,
+                            fontSize: 11)),
+                  ],
+                ),
+                Switch(
+                  value: _syncClipboard,
+                  activeColor: accent,
+                  onChanged: (v) =>
+                      _updateSettings(() => _syncClipboard = v),
+                ),
+              ],
             ),
           ),
-          SizedBox(
-            width: 36,
-            child: Text("${(val * 100).round()}%",
-                style: TextStyle(
-                    color: accent,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 11)),
+          const SizedBox(height: 16),
+
+          // Directional Settings Card
+          _buildCardContainer(
+            isDark: isDark,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("DIRECTIONAL SYNC CONTROLS",
+                    style: TextStyle(
+                        color: isDark ? Colors.white54 : Colors.black54,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                        letterSpacing: 1.2)),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text("Android to Linux PC",
+                        style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600)),
+                    Switch(
+                      value: _androidToLinux,
+                      activeColor: accent,
+                      onChanged: _syncClipboard
+                          ? (v) =>
+                              _updateSettings(() => _androidToLinux = v)
+                          : null,
+                    ),
+                  ],
+                ),
+                Divider(
+                    height: 20,
+                    color: isDark ? Colors.white10 : Colors.black12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text("Linux PC to Android",
+                        style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600)),
+                    Switch(
+                      value: _linuxToAndroid,
+                      activeColor: accent,
+                      onChanged: _syncClipboard
+                          ? (v) =>
+                              _updateSettings(() => _linuxToAndroid = v)
+                          : null,
+                    ),
+                  ],
+                ),
+                Divider(
+                    height: 20,
+                    color: isDark ? Colors.white10 : Colors.black12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text("Auto-Save Copied Images",
+                        style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600)),
+                    Switch(
+                      value: _saveImagesAuto,
+                      activeColor: accent,
+                      onChanged: _syncClipboard
+                          ? (v) =>
+                              _updateSettings(() => _saveImagesAuto = v)
+                          : null,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Test Flow Button
+          _buildCardContainer(
+            isDark: isDark,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text("Test Clipboard Flow",
+                        style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13)),
+                    const SizedBox(height: 2),
+                    Text("Inject test clipboard data to verify continuity",
+                        style: TextStyle(
+                            color: isDark ? Colors.white38 : Colors.black45,
+                            fontSize: 11)),
+                  ],
+                ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: const Icon(Icons.copy_rounded, size: 14),
+                  label: const Text("Send Test Copy"),
+                  onPressed: () {
+                    Clipboard.setData(const ClipboardData(
+                        text: "✓ Hello from Android DEX Clipboard Sync!"));
+                    _showToast("Test copied to system clipboard ✓");
+                  },
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  // --- Category 7: About System & Updates ---
+  // =========================================================================
+  // CATEGORY 6: Paired Devices & Permissions
+  // =========================================================================
+  Widget _buildPairedDevicesCategory(Color accent, bool isDark) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildCategoryHeader(
+              "Paired Devices & Permissions", accent, isDark),
+          const SizedBox(height: 20),
+
+          // One-Click Grant All Companion Permissions Card
+          _buildCardContainer(
+            isDark: isDark,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text("Grant All Companion Permissions",
+                        style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14)),
+                    const SizedBox(height: 2),
+                    Text("Batch grant SMS, Contacts, Call Log, and Notification permissions over ADB",
+                        style: TextStyle(
+                            color: isDark ? Colors.white38 : Colors.black45,
+                            fontSize: 11)),
+                  ],
+                ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF10B981),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                  icon: const Icon(Icons.verified_user_rounded, size: 16),
+                  label: const Text("Grant All Permissions"),
+                  onPressed: () async {
+                    final count =
+                        await DexSettingsService.grantAllCompanionPermissions();
+                    _showToast(
+                        "Successfully granted $count permissions to Companion ✓");
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Wireless ADB Pairer Card
+          _buildCardContainer(
+            isDark: isDark,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("WIRELESS ADB PAIRING (ANDROID 11+)",
+                    style: TextStyle(
+                        color: isDark ? Colors.white54 : Colors.black54,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                        letterSpacing: 1.2)),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: TextField(
+                        controller: _pairIpController,
+                        style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 12),
+                        decoration: InputDecoration(
+                          labelText: "Phone IP Address",
+                          labelStyle: TextStyle(
+                              color: isDark ? Colors.white54 : Colors.black54,
+                              fontSize: 11),
+                          isDense: true,
+                          border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 1,
+                      child: TextField(
+                        controller: _pairPortController,
+                        style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 12),
+                        decoration: InputDecoration(
+                          labelText: "Port",
+                          labelStyle: TextStyle(
+                              color: isDark ? Colors.white54 : Colors.black54,
+                              fontSize: 11),
+                          isDense: true,
+                          border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 2,
+                      child: TextField(
+                        controller: _pairCodeController,
+                        style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 12),
+                        decoration: InputDecoration(
+                          labelText: "6-Digit Code",
+                          labelStyle: TextStyle(
+                              color: isDark ? Colors.white54 : Colors.black54,
+                              fontSize: 11),
+                          isDense: true,
+                          border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accent,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
+                      ),
+                      onPressed: _isPairing ? null : _pairWirelessDevice,
+                      child: _isPairing
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                  color: Colors.white, strokeWidth: 2))
+                          : const Text("Pair & Connect"),
+                    ),
+                  ],
+                ),
+                if (_pairingStatusMessage != null) ...[
+                  const SizedBox(height: 8),
+                  Text(_pairingStatusMessage!,
+                      style: TextStyle(
+                          color: _pairingStatusMessage!.contains("fail")
+                              ? Colors.redAccent
+                              : const Color(0xFF34D399),
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold)),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // =========================================================================
+  // CATEGORY 7: About System & Diagnostics
+  // =========================================================================
   Widget _buildAboutCategory(Color accent, bool isDark) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -3090,16 +2963,16 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Divider(
-                    color: isDark ? Colors.white10 : Colors.black12),
+                Divider(color: isDark ? Colors.white10 : Colors.black12),
                 const SizedBox(height: 12),
-                _buildInfoRow(
-                    "Architecture", "Linux x86_64 / Flutter Engine 3.10+", isDark),
+                _buildInfoRow("Architecture",
+                    "Linux x86_64 / Flutter Engine 3.10+", isDark),
+                const SizedBox(height: 8),
+                _buildInfoRow("Companion Server API",
+                    "v2.0 (Shelf WebSocket Port 38947)", isDark),
                 const SizedBox(height: 8),
                 _buildInfoRow(
-                    "Companion Server API", "v2.0 (Shelf WebSocket Port 38947)", isDark),
-                const SizedBox(height: 8),
-                _buildInfoRow("Video Engine", "Scrcpy 4.0 Native Pipeline", isDark),
+                    "Video Engine", "Scrcpy 4.0 Native Pipeline", isDark),
                 const SizedBox(height: 8),
                 _buildInfoRow("ADB Binary", _adbVersionText, isDark),
               ],
@@ -3184,7 +3057,8 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                             fontWeight: FontWeight.bold,
                             fontSize: 13)),
                     const SizedBox(height: 2),
-                    Text("Restore all configurations to initial factory defaults",
+                    Text(
+                        "Restore all configurations to initial factory defaults",
                         style: TextStyle(
                             color: isDark ? Colors.white38 : Colors.black45,
                             fontSize: 11)),
@@ -3221,7 +3095,8 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
                             onPressed: () async {
                               Navigator.of(ctx).pop();
                               await DexSettingsService.resetToDefaults();
-                              await DexAudioRoutingService.stopAudioForwarding();
+                              await DexAudioRoutingService
+                                  .stopAudioForwarding();
                               _loadStateFromConfig(
                                   DexSettingsService.notifier.value);
                               setState(() {});
@@ -3241,6 +3116,10 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
       ),
     );
   }
+
+  // =========================================================================
+  // HELPER WIDGETS
+  // =========================================================================
 
   Widget _buildCategoryHeader(String title, Color accent, bool isDark) {
     return Row(
@@ -3272,8 +3151,7 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
             ? const Color(0xFF1E293B).withValues(alpha: 0.7)
             : Colors.white,
         borderRadius: BorderRadius.circular(borderRadiusVal),
-        border: Border.all(
-            color: isDark ? Colors.white10 : Colors.black12),
+        border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
         boxShadow: isDark
             ? null
             : [
@@ -3285,6 +3163,81 @@ class _DexSettingsDialogState extends State<DexSettingsDialog> {
               ],
       ),
       child: child,
+    );
+  }
+
+  Widget _buildSliderRow(String label, double val, double min, double max,
+      ValueChanged<double> onChanged, Color accent, bool isDark,
+      {String unit = ""}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 140,
+            child: Text(label,
+                style: TextStyle(
+                    color: isDark ? Colors.white70 : Colors.black87,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500)),
+          ),
+          Expanded(
+            child: Slider(
+              value: val.clamp(min, max),
+              min: min,
+              max: max,
+              activeColor: accent,
+              onChanged: onChanged,
+            ),
+          ),
+          SizedBox(
+            width: 45,
+            child: Text(
+              unit == "%"
+                  ? "${(val * 100).round()}%"
+                  : "${val.toStringAsFixed(1)}$unit",
+              style: TextStyle(
+                  color: accent, fontWeight: FontWeight.bold, fontSize: 11),
+              textAlign: TextAlign.end,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVolumeSliderRow(String label, IconData icon, double val,
+      ValueChanged<double> onChanged, Color accent, bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Icon(icon, color: isDark ? Colors.white54 : Colors.black54, size: 16),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 90,
+            child: Text(label,
+                style: TextStyle(
+                    color: isDark ? Colors.white70 : Colors.black87,
+                    fontSize: 12)),
+          ),
+          Expanded(
+            child: Slider(
+              value: val,
+              activeColor: accent,
+              onChanged: onChanged,
+            ),
+          ),
+          SizedBox(
+            width: 36,
+            child: Text("${(val * 100).round()}%",
+                style: TextStyle(
+                    color: accent,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 11)),
+          ),
+        ],
+      ),
     );
   }
 

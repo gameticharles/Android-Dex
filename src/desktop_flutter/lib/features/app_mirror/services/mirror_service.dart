@@ -47,6 +47,10 @@ class MirrorService {
     // Framerate
     args.add('--max-fps=${cfg.scrcpyMaxFps}');
 
+    // Low-Latency & Performance Optimizations
+    args.add('--display-buffer=0');
+    args.add('--tunnel-forward');
+
     // Video Codec / Encoder
     if (cfg.videoEncoder != 'Auto') {
       final enc = cfg.videoEncoder.toLowerCase();
@@ -76,7 +80,7 @@ class MirrorService {
       args.add('--no-audio');
     } else {
       args.add('--audio-source=output');
-      args.add('--audio-buffer=50');
+      args.add('--audio-buffer=20');
       args.add('--audio-codec=opus');
     }
 

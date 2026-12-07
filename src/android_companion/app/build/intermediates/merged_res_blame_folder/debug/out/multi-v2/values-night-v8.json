@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.androiddex.companion.app-mergeDebugResources-31:/values-night-v8/values-night-v8.xml",
+            "outputFile": "/home/charlesgameti/.gradle/daemon/8.4/com.androiddex.companion.app-mergeDebugResources-31:/values-night-v8/values-night-v8.xml",
             "map": [
                 {
                     "source": "/home/charlesgameti/.gradle/caches/transforms-3/1390ed0e93696117e0bd1340aa2458d6/transformed/appcompat-1.6.1/res/values-night-v8/values-night-v8.xml",
@@ -35,6 +35,60 @@
                         "startOffsets": "687,762,873,962,1063,1170,1277,1376,1483,1586,1674,1798,1900,2002,2118,2220,2334,2462,2578,2700,2836,2956,3090,3210,3322,3537,3654,3778,3908,4030,4168,4302,4418",
                         "endColumns": "74,110,88,100,106,106,98,106,102,87,123,101,101,115,101,113,127,115,121,135,119,133,119,111,125,116,123,129,121,137,133,115,119",
                         "endOffsets": "757,868,957,1058,1165,1272,1371,1478,1581,1669,1793,1895,1997,2113,2215,2329,2457,2573,2695,2831,2951,3085,3205,3317,3443,3649,3773,3903,4025,4163,4297,4413,4533"
+                    }
+                }
+            ]
+        },
+        {
+            "outputFile": "com.androiddex.companion.app-mergeDebugResources-31:/values-night-v8/values-night-v8.xml",
+            "map": [
+                {
+                    "source": "/home/charlesgameti/.gradle/caches/transforms-3/1390ed0e93696117e0bd1340aa2458d6/transformed/appcompat-1.6.1/res/values-night-v8/values-night-v8.xml",
+                    "from": {
+                        "startLines": "-1,-1,-1,-1,-1,-1,-1,-1",
+                        "startColumns": "-1,-1,-1,-1,-1,-1,-1,-1",
+                        "startOffsets": "-1,-1,-1,-1,-1,-1,-1,-1"
+                    },
+                    "to": {
+                        "startLines": "2,3,4,5,6,7,8,64",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,125,209,293,389,491,593,5625",
+                        "endColumns": "69,83,83,95,101,101,93,88",
+                        "endOffsets": "120,204,288,384,486,588,682,5709"
+                    }
+                },
+                {
+                    "source": "/home/charlesgameti/Documents/GitHub/Android-Dex/src/android_companion/app/src/main/res/values-night/themes.xml",
+                    "from": {
+                        "startLines": "3",
+                        "startColumns": "4",
+                        "startOffsets": "95",
+                        "endLines": "33",
+                        "endColumns": "12",
+                        "endOffsets": "2406"
+                    },
+                    "to": {
+                        "startLines": "15",
+                        "startColumns": "4",
+                        "startOffsets": "1277",
+                        "endLines": "45",
+                        "endColumns": "12",
+                        "endOffsets": "3548"
+                    }
+                },
+                {
+                    "source": "/home/charlesgameti/.gradle/caches/transforms-3/3a347358b13a1901f4709358b2ed9945/transformed/material-1.11.0/res/values-night-v8/values-night-v8.xml",
+                    "from": {
+                        "startLines": "-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1",
+                        "startColumns": "-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1",
+                        "startOffsets": "-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1"
+                    },
+                    "to": {
+                        "startLines": "9,10,11,12,13,14,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,65,66,67,68,69,70,71,72",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "687,762,873,962,1063,1170,3553,3660,3763,3851,3975,4077,4179,4295,4397,4511,4639,4755,4877,5013,5133,5267,5387,5499,5714,5831,5955,6085,6207,6345,6479,6595",
+                        "endColumns": "74,110,88,100,106,106,106,102,87,123,101,101,115,101,113,127,115,121,135,119,133,119,111,125,116,123,129,121,137,133,115,119",
+                        "endOffsets": "757,868,957,1058,1165,1272,3655,3758,3846,3970,4072,4174,4290,4392,4506,4634,4750,4872,5008,5128,5262,5382,5494,5620,5826,5950,6080,6202,6340,6474,6590,6710"
                     }
                 }
             ]

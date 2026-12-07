@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as path;
+import 'package:adb_device_manager/core/adb/adb_device_scanner.dart';
 
 class DexSettingsConfig {
   // Display & UI
@@ -27,7 +28,7 @@ class DexSettingsConfig {
   final bool showDesktopShortcuts;
   final bool autoHideTaskbar;
 
-  // Scrcpy & Mirroring
+  // Scrcpy & Mirroring Engine
   final String appOpeningMode;
   final String appLaunchMode;
   final String videoEncoder;
@@ -37,6 +38,9 @@ class DexSettingsConfig {
   final bool turnScreenOffOnMirror;
   final bool stayAwakeOnMirror;
   final bool forwardAudio;
+  final String streamPerformancePreset;
+  final bool streamHardwareAcceleration;
+  final bool autoMutePhoneOnDex;
 
   // Clipboard Flow
   final bool syncClipboard;
@@ -59,6 +63,29 @@ class DexSettingsConfig {
   final double callVolume;
   final String audioOutputTarget;
   final String soundProfile;
+
+  // Connected Android Device Controls
+  final int deviceScreenTimeout; // in milliseconds (e.g. 60000 = 1 min)
+  final int deviceDisplayDensity; // DPI (0 = default/native)
+  final bool deviceStayAwakePlugged;
+  final int devicePointerSpeed; // -7 to +7
+  final bool deviceShowTouches;
+  final bool devicePointerLocation;
+  final bool deviceBatterySaver;
+  final bool deviceProtectBattery;
+  final bool deviceHapticFeedback;
+  final bool deviceForceDesktopMode;
+  final double deviceAnimationScale; // 0.0 to 2.0
+
+  // DEX Taskbar & Window Management
+  final String taskbarPosition; // 'Bottom', 'Top', 'Left', 'Right'
+  final double taskbarIconSize; // 36, 42, 48
+  final bool clockFormat24h;
+  final bool showClockSeconds;
+  final bool showSystemTrayWidgets;
+  final bool windowSnappingEnabled;
+  final bool windowSnapGhostPreview;
+  final bool naturalScrolling;
 
   const DexSettingsConfig({
     this.darkMode = true,
@@ -88,6 +115,9 @@ class DexSettingsConfig {
     this.turnScreenOffOnMirror = false,
     this.stayAwakeOnMirror = true,
     this.forwardAudio = true,
+    this.streamPerformancePreset = 'Balanced 60 FPS',
+    this.streamHardwareAcceleration = true,
+    this.autoMutePhoneOnDex = false,
     this.syncClipboard = true,
     this.androidToLinux = true,
     this.linuxToAndroid = true,
@@ -104,6 +134,25 @@ class DexSettingsConfig {
     this.callVolume = 0.85,
     this.audioOutputTarget = 'Android Speaker',
     this.soundProfile = 'Sound',
+    this.deviceScreenTimeout = 60000,
+    this.deviceDisplayDensity = 0,
+    this.deviceStayAwakePlugged = true,
+    this.devicePointerSpeed = 0,
+    this.deviceShowTouches = false,
+    this.devicePointerLocation = false,
+    this.deviceBatterySaver = false,
+    this.deviceProtectBattery = false,
+    this.deviceHapticFeedback = true,
+    this.deviceForceDesktopMode = false,
+    this.deviceAnimationScale = 1.0,
+    this.taskbarPosition = 'Bottom',
+    this.taskbarIconSize = 42.0,
+    this.clockFormat24h = false,
+    this.showClockSeconds = false,
+    this.showSystemTrayWidgets = true,
+    this.windowSnappingEnabled = true,
+    this.windowSnapGhostPreview = true,
+    this.naturalScrolling = false,
   });
 
   /// Calculate effective desktop scale factor
@@ -127,10 +176,12 @@ class DexSettingsConfig {
   double get effectiveBorderRadius => 4.0 + (itemRounding * 24.0);
 
   /// Calculate effective blur sigma
-  double get effectiveBlurSigma => glassEffects ? (blurIntensity * 30.0).clamp(4.0, 36.0) : 0.0;
+  double get effectiveBlurSigma =>
+      glassEffects ? (blurIntensity * 30.0).clamp(4.0, 36.0) : 0.0;
 
   /// Calculate effective surface opacity
-  double get effectiveSurfaceAlpha => glassEffects ? (0.45 + (1.0 - surfaceTransparency) * 0.5).clamp(0.2, 0.98) : 0.96;
+  double get effectiveSurfaceAlpha =>
+      glassEffects ? (0.45 + (1.0 - surfaceTransparency) * 0.5).clamp(0.2, 0.98) : 0.96;
 
   Color get activeAccentColor => Color(accentColor);
 
@@ -161,6 +212,9 @@ class DexSettingsConfig {
     bool? turnScreenOffOnMirror,
     bool? stayAwakeOnMirror,
     bool? forwardAudio,
+    String? streamPerformancePreset,
+    bool? streamHardwareAcceleration,
+    bool? autoMutePhoneOnDex,
     bool? syncClipboard,
     bool? androidToLinux,
     bool? linuxToAndroid,
@@ -177,6 +231,25 @@ class DexSettingsConfig {
     double? callVolume,
     String? audioOutputTarget,
     String? soundProfile,
+    int? deviceScreenTimeout,
+    int? deviceDisplayDensity,
+    bool? deviceStayAwakePlugged,
+    int? devicePointerSpeed,
+    bool? deviceShowTouches,
+    bool? devicePointerLocation,
+    bool? deviceBatterySaver,
+    bool? deviceProtectBattery,
+    bool? deviceHapticFeedback,
+    bool? deviceForceDesktopMode,
+    double? deviceAnimationScale,
+    String? taskbarPosition,
+    double? taskbarIconSize,
+    bool? clockFormat24h,
+    bool? showClockSeconds,
+    bool? showSystemTrayWidgets,
+    bool? windowSnappingEnabled,
+    bool? windowSnapGhostPreview,
+    bool? naturalScrolling,
   }) {
     return DexSettingsConfig(
       darkMode: darkMode ?? this.darkMode,
@@ -205,6 +278,11 @@ class DexSettingsConfig {
       turnScreenOffOnMirror: turnScreenOffOnMirror ?? this.turnScreenOffOnMirror,
       stayAwakeOnMirror: stayAwakeOnMirror ?? this.stayAwakeOnMirror,
       forwardAudio: forwardAudio ?? this.forwardAudio,
+      streamPerformancePreset:
+          streamPerformancePreset ?? this.streamPerformancePreset,
+      streamHardwareAcceleration:
+          streamHardwareAcceleration ?? this.streamHardwareAcceleration,
+      autoMutePhoneOnDex: autoMutePhoneOnDex ?? this.autoMutePhoneOnDex,
       syncClipboard: syncClipboard ?? this.syncClipboard,
       androidToLinux: androidToLinux ?? this.androidToLinux,
       linuxToAndroid: linuxToAndroid ?? this.linuxToAndroid,
@@ -212,7 +290,8 @@ class DexSettingsConfig {
       autoOpenLinks: autoOpenLinks ?? this.autoOpenLinks,
       clipboardPreview: clipboardPreview ?? this.clipboardPreview,
       clipboardMaxHistory: clipboardMaxHistory ?? this.clipboardMaxHistory,
-      autoConnectKnownDevices: autoConnectKnownDevices ?? this.autoConnectKnownDevices,
+      autoConnectKnownDevices:
+          autoConnectKnownDevices ?? this.autoConnectKnownDevices,
       masterVolume: masterVolume ?? this.masterVolume,
       mediaVolume: mediaVolume ?? this.mediaVolume,
       ringVolume: ringVolume ?? this.ringVolume,
@@ -221,6 +300,31 @@ class DexSettingsConfig {
       callVolume: callVolume ?? this.callVolume,
       audioOutputTarget: audioOutputTarget ?? this.audioOutputTarget,
       soundProfile: soundProfile ?? this.soundProfile,
+      deviceScreenTimeout: deviceScreenTimeout ?? this.deviceScreenTimeout,
+      deviceDisplayDensity: deviceDisplayDensity ?? this.deviceDisplayDensity,
+      deviceStayAwakePlugged:
+          deviceStayAwakePlugged ?? this.deviceStayAwakePlugged,
+      devicePointerSpeed: devicePointerSpeed ?? this.devicePointerSpeed,
+      deviceShowTouches: deviceShowTouches ?? this.deviceShowTouches,
+      devicePointerLocation:
+          devicePointerLocation ?? this.devicePointerLocation,
+      deviceBatterySaver: deviceBatterySaver ?? this.deviceBatterySaver,
+      deviceProtectBattery: deviceProtectBattery ?? this.deviceProtectBattery,
+      deviceHapticFeedback: deviceHapticFeedback ?? this.deviceHapticFeedback,
+      deviceForceDesktopMode:
+          deviceForceDesktopMode ?? this.deviceForceDesktopMode,
+      deviceAnimationScale: deviceAnimationScale ?? this.deviceAnimationScale,
+      taskbarPosition: taskbarPosition ?? this.taskbarPosition,
+      taskbarIconSize: taskbarIconSize ?? this.taskbarIconSize,
+      clockFormat24h: clockFormat24h ?? this.clockFormat24h,
+      showClockSeconds: showClockSeconds ?? this.showClockSeconds,
+      showSystemTrayWidgets:
+          showSystemTrayWidgets ?? this.showSystemTrayWidgets,
+      windowSnappingEnabled:
+          windowSnappingEnabled ?? this.windowSnappingEnabled,
+      windowSnapGhostPreview:
+          windowSnapGhostPreview ?? this.windowSnapGhostPreview,
+      naturalScrolling: naturalScrolling ?? this.naturalScrolling,
     );
   }
 
@@ -252,6 +356,9 @@ class DexSettingsConfig {
       'turnScreenOffOnMirror': turnScreenOffOnMirror,
       'stayAwakeOnMirror': stayAwakeOnMirror,
       'forwardAudio': forwardAudio,
+      'streamPerformancePreset': streamPerformancePreset,
+      'streamHardwareAcceleration': streamHardwareAcceleration,
+      'autoMutePhoneOnDex': autoMutePhoneOnDex,
       'syncClipboard': syncClipboard,
       'androidToLinux': androidToLinux,
       'linuxToAndroid': linuxToAndroid,
@@ -268,6 +375,25 @@ class DexSettingsConfig {
       'callVolume': callVolume,
       'audioOutputTarget': audioOutputTarget,
       'soundProfile': soundProfile,
+      'deviceScreenTimeout': deviceScreenTimeout,
+      'deviceDisplayDensity': deviceDisplayDensity,
+      'deviceStayAwakePlugged': deviceStayAwakePlugged,
+      'devicePointerSpeed': devicePointerSpeed,
+      'deviceShowTouches': deviceShowTouches,
+      'devicePointerLocation': devicePointerLocation,
+      'deviceBatterySaver': deviceBatterySaver,
+      'deviceProtectBattery': deviceProtectBattery,
+      'deviceHapticFeedback': deviceHapticFeedback,
+      'deviceForceDesktopMode': deviceForceDesktopMode,
+      'deviceAnimationScale': deviceAnimationScale,
+      'taskbarPosition': taskbarPosition,
+      'taskbarIconSize': taskbarIconSize,
+      'clockFormat24h': clockFormat24h,
+      'showClockSeconds': showClockSeconds,
+      'showSystemTrayWidgets': showSystemTrayWidgets,
+      'windowSnappingEnabled': windowSnappingEnabled,
+      'windowSnapGhostPreview': windowSnapGhostPreview,
+      'naturalScrolling': naturalScrolling,
     };
   }
 
@@ -301,6 +427,11 @@ class DexSettingsConfig {
       turnScreenOffOnMirror: json['turnScreenOffOnMirror'] as bool? ?? false,
       stayAwakeOnMirror: json['stayAwakeOnMirror'] as bool? ?? true,
       forwardAudio: json['forwardAudio'] as bool? ?? true,
+      streamPerformancePreset:
+          json['streamPerformancePreset'] as String? ?? 'Balanced 60 FPS',
+      streamHardwareAcceleration:
+          json['streamHardwareAcceleration'] as bool? ?? true,
+      autoMutePhoneOnDex: json['autoMutePhoneOnDex'] as bool? ?? false,
       syncClipboard: json['syncClipboard'] as bool? ?? true,
       androidToLinux: json['androidToLinux'] as bool? ?? true,
       linuxToAndroid: json['linuxToAndroid'] as bool? ?? true,
@@ -308,15 +439,44 @@ class DexSettingsConfig {
       autoOpenLinks: json['autoOpenLinks'] as bool? ?? false,
       clipboardPreview: json['clipboardPreview'] as bool? ?? true,
       clipboardMaxHistory: json['clipboardMaxHistory'] as int? ?? 30,
-      autoConnectKnownDevices: json['autoConnectKnownDevices'] as bool? ?? true,
+      autoConnectKnownDevices:
+          json['autoConnectKnownDevices'] as bool? ?? true,
       masterVolume: (json['masterVolume'] as num?)?.toDouble() ?? 0.80,
       mediaVolume: (json['mediaVolume'] as num?)?.toDouble() ?? 0.75,
       ringVolume: (json['ringVolume'] as num?)?.toDouble() ?? 0.80,
-      notificationVolume: (json['notificationVolume'] as num?)?.toDouble() ?? 0.70,
+      notificationVolume:
+          (json['notificationVolume'] as num?)?.toDouble() ?? 0.70,
       alarmVolume: (json['alarmVolume'] as num?)?.toDouble() ?? 0.65,
       callVolume: (json['callVolume'] as num?)?.toDouble() ?? 0.85,
-      audioOutputTarget: json['audioOutputTarget'] as String? ?? 'Android Speaker',
+      audioOutputTarget:
+          json['audioOutputTarget'] as String? ?? 'Android Speaker',
       soundProfile: json['soundProfile'] as String? ?? 'Sound',
+      deviceScreenTimeout: json['deviceScreenTimeout'] as int? ?? 60000,
+      deviceDisplayDensity: json['deviceDisplayDensity'] as int? ?? 0,
+      deviceStayAwakePlugged:
+          json['deviceStayAwakePlugged'] as bool? ?? true,
+      devicePointerSpeed: json['devicePointerSpeed'] as int? ?? 0,
+      deviceShowTouches: json['deviceShowTouches'] as bool? ?? false,
+      devicePointerLocation:
+          json['devicePointerLocation'] as bool? ?? false,
+      deviceBatterySaver: json['deviceBatterySaver'] as bool? ?? false,
+      deviceProtectBattery: json['deviceProtectBattery'] as bool? ?? false,
+      deviceHapticFeedback: json['deviceHapticFeedback'] as bool? ?? true,
+      deviceForceDesktopMode:
+          json['deviceForceDesktopMode'] as bool? ?? false,
+      deviceAnimationScale:
+          (json['deviceAnimationScale'] as num?)?.toDouble() ?? 1.0,
+      taskbarPosition: json['taskbarPosition'] as String? ?? 'Bottom',
+      taskbarIconSize: (json['taskbarIconSize'] as num?)?.toDouble() ?? 42.0,
+      clockFormat24h: json['clockFormat24h'] as bool? ?? false,
+      showClockSeconds: json['showClockSeconds'] as bool? ?? false,
+      showSystemTrayWidgets:
+          json['showSystemTrayWidgets'] as bool? ?? true,
+      windowSnappingEnabled:
+          json['windowSnappingEnabled'] as bool? ?? true,
+      windowSnapGhostPreview:
+          json['windowSnapGhostPreview'] as bool? ?? true,
+      naturalScrolling: json['naturalScrolling'] as bool? ?? false,
     );
   }
 }
@@ -357,5 +517,196 @@ class DexSettingsService {
   static Future<void> resetToDefaults() async {
     const defaultConfig = DexSettingsConfig();
     await update(defaultConfig);
+  }
+
+  // ==========================================
+  // REAL-TIME ADB DEVICE CONTROL EXECUTION
+  // ==========================================
+
+  static Future<bool> applyDeviceScreenTimeout(int ms) async {
+    try {
+      final adb = await AdbDeviceScanner.getAdbPath();
+      await Process.run(adb,
+          AdbDeviceScanner.getAdbArgs(['shell', 'settings', 'put', 'system', 'screen_off_timeout', '$ms']));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> applyDeviceDensity(int dpi) async {
+    try {
+      final adb = await AdbDeviceScanner.getAdbPath();
+      if (dpi <= 0) {
+        await Process.run(adb, AdbDeviceScanner.getAdbArgs(['shell', 'wm', 'density', 'reset']));
+      } else {
+        await Process.run(adb, AdbDeviceScanner.getAdbArgs(['shell', 'wm', 'density', '$dpi']));
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> applyDeviceStayAwake(bool enable) async {
+    try {
+      final adb = await AdbDeviceScanner.getAdbPath();
+      final val = enable ? '7' : '0'; // 7 = AC, USB, Wireless charging
+      await Process.run(adb,
+          AdbDeviceScanner.getAdbArgs(['shell', 'settings', 'put', 'global', 'stay_on_while_plugged_in', val]));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> applyDevicePointerSpeed(int speed) async {
+    try {
+      final adb = await AdbDeviceScanner.getAdbPath();
+      final clamped = speed.clamp(-7, 7);
+      await Process.run(adb,
+          AdbDeviceScanner.getAdbArgs(['shell', 'settings', 'put', 'system', 'pointer_speed', '$clamped']));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> applyDeviceShowTouches(bool enable) async {
+    try {
+      final adb = await AdbDeviceScanner.getAdbPath();
+      await Process.run(adb,
+          AdbDeviceScanner.getAdbArgs(['shell', 'settings', 'put', 'system', 'show_touches', enable ? '1' : '0']));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> applyDevicePointerLocation(bool enable) async {
+    try {
+      final adb = await AdbDeviceScanner.getAdbPath();
+      await Process.run(adb,
+          AdbDeviceScanner.getAdbArgs(['shell', 'settings', 'put', 'system', 'pointer_location', enable ? '1' : '0']));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> applyDeviceBatterySaver(bool enable) async {
+    try {
+      final adb = await AdbDeviceScanner.getAdbPath();
+      await Process.run(adb,
+          AdbDeviceScanner.getAdbArgs(['shell', 'settings', 'put', 'global', 'low_power', enable ? '1' : '0']));
+      await Process.run(adb,
+          AdbDeviceScanner.getAdbArgs(['shell', 'cmd', 'power', 'set-mode', enable ? '1' : '0']));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> applyDeviceHapticFeedback(bool enable) async {
+    try {
+      final adb = await AdbDeviceScanner.getAdbPath();
+      await Process.run(adb,
+          AdbDeviceScanner.getAdbArgs(['shell', 'settings', 'put', 'system', 'haptic_feedback_enabled', enable ? '1' : '0']));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> applyDeviceAnimationScale(double scale) async {
+    try {
+      final adb = await AdbDeviceScanner.getAdbPath();
+      final str = scale.toStringAsFixed(1);
+      await Process.run(adb,
+          AdbDeviceScanner.getAdbArgs(['shell', 'settings', 'put', 'global', 'window_animation_scale', str]));
+      await Process.run(adb,
+          AdbDeviceScanner.getAdbArgs(['shell', 'settings', 'put', 'global', 'transition_animation_scale', str]));
+      await Process.run(adb,
+          AdbDeviceScanner.getAdbArgs(['shell', 'settings', 'put', 'global', 'animator_duration_scale', str]));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> applyDeviceForceDesktopMode(bool enable) async {
+    try {
+      final adb = await AdbDeviceScanner.getAdbPath();
+      final flag = enable ? '1' : '0';
+      await Process.run(adb,
+          AdbDeviceScanner.getAdbArgs(['shell', 'settings', 'put', 'global', 'force_desktop_mode_on_external_displays', flag]));
+      await Process.run(adb,
+          AdbDeviceScanner.getAdbArgs(['shell', 'settings', 'put', 'global', 'enable_freeform_support', flag]));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> rebootDevice(String mode) async {
+    try {
+      final adb = await AdbDeviceScanner.getAdbPath();
+      if (mode == 'recovery') {
+        await Process.run(adb, AdbDeviceScanner.getAdbArgs(['reboot', 'recovery']));
+      } else if (mode == 'bootloader') {
+        await Process.run(adb, AdbDeviceScanner.getAdbArgs(['reboot', 'bootloader']));
+      } else if (mode == 'systemui') {
+        await Process.run(adb, AdbDeviceScanner.getAdbArgs(['shell', 'pkill', '-f', 'com.android.systemui']));
+      } else {
+        await Process.run(adb, AdbDeviceScanner.getAdbArgs(['reboot']));
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> wakeOrLockScreen(bool lock) async {
+    try {
+      final adb = await AdbDeviceScanner.getAdbPath();
+      if (lock) {
+        await Process.run(adb, AdbDeviceScanner.getAdbArgs(['shell', 'input', 'keyevent', '26'])); // Power
+      } else {
+        await Process.run(adb, AdbDeviceScanner.getAdbArgs(['shell', 'input', 'keyevent', '224'])); // Wake
+        await Process.run(adb, AdbDeviceScanner.getAdbArgs(['shell', 'wm', 'dismiss-keyguard']));
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<int> grantAllCompanionPermissions() async {
+    const pkg = 'com.androiddex.companion';
+    const permissions = [
+      'android.permission.READ_CONTACTS',
+      'android.permission.WRITE_CONTACTS',
+      'android.permission.READ_CALL_LOG',
+      'android.permission.READ_PHONE_STATE',
+      'android.permission.CALL_PHONE',
+      'android.permission.READ_SMS',
+      'android.permission.SEND_SMS',
+      'android.permission.POST_NOTIFICATIONS',
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_MEDIA_AUDIO',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.ANSWER_PHONE_CALLS',
+    ];
+
+    int grantedCount = 0;
+    try {
+      final adb = await AdbDeviceScanner.getAdbPath();
+      for (final perm in permissions) {
+        final res = await Process.run(
+            adb, AdbDeviceScanner.getAdbArgs(['shell', 'pm', 'grant', pkg, perm]));
+        if (res.exitCode == 0) grantedCount++;
+      }
+    } catch (_) {}
+    return grantedCount;
   }
 }

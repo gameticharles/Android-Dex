@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- M3 Padding & Margins -->
+    <dimen name="m3_spacing_extra_small">4dp</dimen>
+    <dimen name="m3_spacing_small">8dp</dimen>
+    <dimen name="m3_spacing_medium">16dp</dimen>
+    <dimen name="m3_spacing_large">24dp</dimen>
+    <dimen name="m3_spacing_extra_large">32dp</dimen>
+
+    <!-- M3 Corner Radii -->
+    <dimen name="m3_corner_small">8dp</dimen>
+    <dimen name="m3_corner_medium">16dp</dimen>
+    <dimen name="m3_corner_large">24dp</dimen>
+    <dimen name="m3_corner_extra_large">28dp</dimen>
+    <dimen name="m3_corner_full">999dp</dimen>
+
+    <!-- M3 Card & Component Heights -->
+    <dimen name="m3_card_min_height">72dp</dimen>
+    <dimen name="m3_button_height">48dp</dimen>
+    <dimen name="m3_large_button_height">56dp</dimen>
+    <dimen name="m3_icon_size_medium">24dp</dimen>
+    <dimen name="m3_icon_size_large">32dp</dimen>
+</resources>

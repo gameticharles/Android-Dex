@@ -176,6 +176,7 @@ class CompanionServerService : Service() {
         private val appsRoute = AppsRoute(context)
         private val systemRoute = SystemRoute(context)
         private val permissionsRoute = PermissionsRoute(context)
+        private val screenStreamRoute = ScreenStreamRoute(context)
 
         override fun serve(session: IHTTPSession): Response {
             val clientIp = session.remoteIpAddress ?: "127.0.0.1"
@@ -405,6 +406,31 @@ class CompanionServerService : Service() {
                         "application/json",
                         permissionsRoute.getPermissionsStatusJson()
                     )
+                }
+                uri == "/stream/info" -> {
+                    newFixedLengthResponse(
+                        Response.Status.OK,
+                        "application/json",
+                        screenStreamRoute.getStreamInfoJson()
+                    )
+                }
+                uri == "/stream/frame" -> {
+                    val frameBytes = screenStreamRoute.getLatestFrameBytes()
+                    if (frameBytes != null && frameBytes.isNotEmpty()) {
+                        newFixedLengthResponse(
+                            Response.Status.OK,
+                            "image/jpeg",
+                            frameBytes.inputStream(),
+                            frameBytes.size.toLong()
+                        )
+                    } else {
+                        // Return lightweight placeholder frame / status
+                        newFixedLengthResponse(
+                            Response.Status.OK,
+                            "application/json",
+                            screenStreamRoute.getStreamInfoJson()
+                        )
+                    }
                 }
                 else -> newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "404 Not Found")
             }

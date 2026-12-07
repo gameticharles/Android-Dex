@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Material 3 Elevated Card Style -->
+    <style name="Widget.AndroidDex.Card.Elevated" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardCornerRadius">@dimen/m3_corner_large</item>
+        <item name="cardElevation">2dp</item>
+        <item name="strokeWidth">0dp</item>
+    </style>
+
+    <!-- Material 3 Outlined Card Style -->
+    <style name="Widget.AndroidDex.Card.Outlined" parent="Widget.Material3.CardView.Outlined">
+        <item name="cardCornerRadius">@dimen/m3_corner_large</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <!-- Material 3 Filled Button -->
+    <style name="Widget.AndroidDex.Button.Filled" parent="Widget.Material3.Button">
+        <item name="cornerRadius">@dimen/m3_corner_full</item>
+        <item name="android:minHeight">@dimen/m3_button_height</item>
+    </style>
+
+    <!-- Material 3 Tonal Button -->
+    <style name="Widget.AndroidDex.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="cornerRadius">@dimen/m3_corner_full</item>
+        <item name="android:minHeight">@dimen/m3_button_height</item>
+    </style>
+
+    <!-- Material 3 Outlined Button -->
+    <style name="Widget.AndroidDex.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">@dimen/m3_corner_full</item>
+        <item name="android:minHeight">@dimen/m3_button_height</item>
+    </style>
+</resources>

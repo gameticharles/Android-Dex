@@ -549,8 +549,37 @@ class AppLauncherService {
     } catch (_) {}
   }
 
-  /// Capture raw live PNG frame bytes directly from the connected Android screen
+  /// Capture raw live frame bytes directly from Companion stream or Android ADB screen
   static Future<Uint8List?> captureScreenFrame() async {
+    // 1. Try Companion HTTP ultra-fast /stream/frame endpoint first
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(milliseconds: 350)
+      ..idleTimeout = Duration.zero;
+
+    try {
+      final token = DesktopIdentityService.activeAuthToken;
+      final req =
+          await client.getUrl(Uri.parse('http://127.0.0.1:8080/stream/frame'));
+      req.headers.set('Connection', 'close');
+      if (token != null) req.headers.set('X-Dex-Auth-Token', token);
+
+      final res = await req.close();
+      if (res.statusCode == 200) {
+        final contentType = res.headers.contentType?.mimeType ?? '';
+        if (contentType.startsWith('image/')) {
+          final List<int> bytes = await res.fold<List<int>>(
+              <int>[], (previous, element) => previous..addAll(element));
+          if (bytes.isNotEmpty) {
+            return Uint8List.fromList(bytes);
+          }
+        }
+      }
+    } catch (_) {
+    } finally {
+      client.close(force: true);
+    }
+
+    // 2. High-speed ADB screencap fallback
     try {
       final adbPath = await AdbDeviceScanner.getAdbPath();
       final result = await Process.run(

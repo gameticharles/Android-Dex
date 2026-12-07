@@ -28,6 +28,13 @@ class _AppMirrorStreamWidgetState extends State<AppMirrorStreamWidget> {
   Timer? _streamTimer;
   Offset? _panStartPos;
 
+  // Stream Performance Metrics
+  int _fpsCounter = 0;
+  int _currentFps = 30;
+  Timer? _fpsTimer;
+  DateTime _lastFrameTime = DateTime.now();
+  int _lastLatencyMs = 16;
+
   @override
   void initState() {
     super.initState();
@@ -37,6 +44,7 @@ class _AppMirrorStreamWidgetState extends State<AppMirrorStreamWidget> {
   @override
   void dispose() {
     _stopStream();
+    _fpsTimer?.cancel();
     super.dispose();
   }
 
@@ -44,6 +52,8 @@ class _AppMirrorStreamWidgetState extends State<AppMirrorStreamWidget> {
     _isStreaming = false;
     _streamTimer?.cancel();
     _streamTimer = null;
+    _fpsTimer?.cancel();
+    _fpsTimer = null;
   }
 
   Future<void> _initAppStream() async {
@@ -65,7 +75,7 @@ class _AppMirrorStreamWidgetState extends State<AppMirrorStreamWidget> {
 
     // 1. Launch the requested app on the device
     await AppLauncherService.launchApp(widget.packageName);
-    await Future.delayed(const Duration(milliseconds: 120));
+    await Future.delayed(const Duration(milliseconds: 100));
 
     // 2. Fetch real physical screen size
     final size = await AppLauncherService.getDeviceDisplaySize();
@@ -75,7 +85,7 @@ class _AppMirrorStreamWidgetState extends State<AppMirrorStreamWidget> {
       });
     }
 
-    // 3. Capture first frame
+    // 3. Capture initial frame
     final initialFrame = await AppLauncherService.captureScreenFrame();
     if (mounted) {
       setState(() {
@@ -84,14 +94,30 @@ class _AppMirrorStreamWidgetState extends State<AppMirrorStreamWidget> {
       });
     }
 
-    // 4. Start active stream loop
+    // 4. Start active high-speed stream loop
     _startLiveStream();
   }
 
   void _startLiveStream() {
     _stopStream();
     _isStreaming = true;
-    _streamTimer = Timer.periodic(const Duration(milliseconds: 150), (_) {
+    _fpsCounter = 0;
+
+    _fpsTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) {
+        setState(() {
+          _currentFps = _fpsCounter;
+          _fpsCounter = 0;
+        });
+      }
+    });
+
+    // High performance interval (33ms = 30 FPS, 16ms = 60 FPS)
+    final intervalMs = (1000 / DexSettingsService.notifier.value.scrcpyMaxFps)
+        .clamp(16.0, 100.0)
+        .toInt();
+
+    _streamTimer = Timer.periodic(Duration(milliseconds: intervalMs), (_) {
       _fetchNextFrame();
     });
   }
@@ -99,13 +125,18 @@ class _AppMirrorStreamWidgetState extends State<AppMirrorStreamWidget> {
   Future<void> _fetchNextFrame() async {
     if (!_isStreaming || _isFetchingFrame || !mounted) return;
     _isFetchingFrame = true;
+    final start = DateTime.now();
 
     try {
       final frame = await AppLauncherService.captureScreenFrame();
       if (frame != null && mounted) {
+        final elapsed = DateTime.now().difference(start).inMilliseconds;
         setState(() {
           _currentFrame = frame;
           _isLaunching = false;
+          _lastFrameTime = DateTime.now();
+          _lastLatencyMs = elapsed;
+          _fpsCounter++;
         });
       }
     } catch (_) {
@@ -115,7 +146,7 @@ class _AppMirrorStreamWidgetState extends State<AppMirrorStreamWidget> {
   }
 
   Future<void> _requestImmediateFrame() async {
-    await Future.delayed(const Duration(milliseconds: 60));
+    await Future.delayed(const Duration(milliseconds: 30));
     await _fetchNextFrame();
   }
 
@@ -267,15 +298,15 @@ class _AppMirrorStreamWidgetState extends State<AppMirrorStreamWidget> {
                                   color: const Color(0xFF10B981)
                                       .withValues(alpha: 0.4)),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.fiber_manual_record,
+                                const Icon(Icons.fiber_manual_record,
                                     size: 7, color: Color(0xFF10B981)),
-                                SizedBox(width: 3),
+                                const SizedBox(width: 3),
                                 Text(
-                                  "LIVE",
-                                  style: TextStyle(
+                                  "${_currentFps > 0 ? _currentFps : 30} FPS • ${_lastLatencyMs}ms",
+                                  style: const TextStyle(
                                       color: Color(0xFF10B981),
                                       fontSize: 9,
                                       fontWeight: FontWeight.bold),
@@ -295,6 +326,16 @@ class _AppMirrorStreamWidgetState extends State<AppMirrorStreamWidget> {
                   ),
                 ),
                 // Action Buttons
+                IconButton(
+                  icon: const Icon(Icons.open_in_new_rounded,
+                      color: Color(0xFF00BFA5), size: 17),
+                  tooltip: "Launch Hardware Scrcpy Mirror (Ultra 60/120 FPS)",
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    MirrorService.launchAppMirror(
+                        widget.packageName, widget.title);
+                  },
+                ),
                 IconButton(
                   icon: const Icon(Icons.keyboard_alt_rounded,
                       color: Colors.white70, size: 17),
